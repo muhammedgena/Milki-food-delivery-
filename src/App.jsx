@@ -6,6 +6,7 @@ const HotelBooking = lazy(() => import('./HotelBooking'))
 const HotelRoomManagement = lazy(() => import('./HotelRoomManagement'))
 const HotelBookingManagement = lazy(() => import('./HotelBookingManagement'))
 import TableOrdering from './TableOrdering'
+import VendorStaffManagement from './VendorStaffManagement'
 import { Translate } from './i18n'
 
 const categories = [
@@ -821,6 +822,7 @@ export default function App() {
       </header>
 
       <TableOrdering user={user} />
+      <VendorStaffManagement user={user} vendorId={vendorDbId} vendorStatus={vendorStatus} />
 
       {showAccount && (
         <section id="customer-account">

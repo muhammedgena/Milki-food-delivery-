@@ -399,3 +399,68 @@ textarea:focus-visible {
   width: 100%;
   box-sizing: border-box;
 }
+
+
+/* MILKI SMART RESTAURANT QR TABLE ORDERING */
+.table-manager, .table-order-card {
+  background: #fff;
+  border: 1px solid #ead6dc;
+  border-radius: 18px;
+  padding: 20px;
+  margin: 18px 0;
+  box-shadow: 0 8px 28px rgba(50, 10, 25, .07);
+}
+.table-create-form, .table-manager-item, .table-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.table-create-form input { flex: 1; min-width: 180px; }
+.table-manager-item {
+  justify-content: space-between;
+  border-top: 1px solid #eee;
+  padding: 14px 0;
+}
+.table-manager-item img { width: 112px; height: 112px; object-fit: contain; }
+.table-order-screen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: auto;
+  background: #f8f5f2;
+  padding: 18px;
+}
+.table-order-card { max-width: 720px; margin: 24px auto; }
+.table-order-card input, .table-order-card textarea,
+.table-create-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d8c8cc;
+  border-radius: 10px;
+  margin: 7px 0 14px;
+  font: inherit;
+}
+.table-menu-list { display: grid; gap: 12px; margin: 18px 0; }
+.table-menu-item {
+  justify-content: space-between;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 12px;
+}
+.table-menu-item img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; }
+.table-menu-item div { flex: 1; min-width: 120px; }
+.table-menu-item p { margin: 5px 0; }
+.table-menu-item button, .table-success button {
+  border: 0; border-radius: 9px; padding: 10px 14px;
+  background: #6d1933; color: white; font-weight: 700;
+}
+.table-success { background: #f1f8ef; border-radius: 14px; padding: 18px; }
+.table-order-card .primary-button { width: 100%; padding: 14px; }
+@media (max-width: 560px) {
+  .table-manager-item { align-items: flex-start; }
+  .table-manager-item img { width: 92px; height: 92px; }
+  .table-order-screen { padding: 8px; }
+  .table-order-card { padding: 14px; margin: 8px auto; }
+}

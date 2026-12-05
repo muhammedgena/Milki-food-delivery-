@@ -863,9 +863,12 @@ export default function App() {
                       <strong>ID Ajajaa Guutuu:</strong> <code>{order.id}</code>
                     </p>
                     <p><strong>Maamila:</strong> {order.customer_name}</p>
-                    <p><strong>Bilbila:</strong> {order.customer_phone}</p>
-                    <p><strong>Magaalaa:</strong> {order.city} · {order.neighborhood}</p>
-                    <p><strong>Teessoo:</strong> {order.delivery_address}</p>
+                    {order.order_type === 'dine_in' ? (
+                      <p><strong>Ajaja:</strong> Mana nyaataa · <strong>Table:</strong> {order.restaurant_tables?.table_name || order.neighborhood}</p>
+                    ) : (
+                      <><p><strong>Bilbila:</strong> {order.customer_phone}</p><p><strong>Magaalaa:</strong> {order.city} · {order.neighborhood}</p><p><strong>Teessoo:</strong> {order.delivery_address}</p></>
+                    )}
+                    <p><strong>Kaffaltii:</strong> {order.payment_status === 'paid' ? 'Kaffalameera' : 'Hin kaffalamne'}</p>
                     {order.delivery_notes && <p><strong>Yaada:</strong> {order.delivery_notes}</p>}
                     <p><strong>Haala amma:</strong> {order.status}</p>
                     <label>Haala ajajaa jijjiiri</label>

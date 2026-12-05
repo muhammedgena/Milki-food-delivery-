@@ -5,6 +5,7 @@ import { supabase } from './lib/supabase'
 const HotelBooking = lazy(() => import('./HotelBooking'))
 const HotelRoomManagement = lazy(() => import('./HotelRoomManagement'))
 const HotelBookingManagement = lazy(() => import('./HotelBookingManagement'))
+import TableOrdering from './TableOrdering'
 import { Translate } from './i18n'
 
 const categories = [
@@ -281,7 +282,7 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_items(item_name,unit_price,quantity,line_total)')
+        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_type,payment_status,restaurant_tables(table_name),order_items(item_name,unit_price,quantity,line_total)')
         .eq('vendor_id', selectedVendorId)
         .order('created_at', { ascending: false })
 
@@ -773,6 +774,8 @@ export default function App() {
         </div>
       </header>
 
+      <TableOrdering user={user} />
+
       {showAccount && (
         <section id="customer-account">
           <button type="button" onClick={() => setShowAccount(false)}>✕ Cufi</button>
@@ -836,6 +839,7 @@ export default function App() {
           <section className="vendor-panel">
             <h2>🏪 Dashboard Daldalaa</h2>
             <p>Nyaata kee galmeessi; gatii isaa ati murteessi.</p>
+            <TableOrdering user={user} vendorId={vendorDbId} vendorStatus={vendorStatus} />
 
             {vendorType?.toLowerCase() === 'hotel' && vendorDbId && vendorStatus === 'Raggaasifame' && (
               <>

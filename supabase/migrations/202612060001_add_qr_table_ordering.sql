@@ -145,3 +145,7 @@ revoke all on function public.get_table_menu(text) from public;
 revoke all on function public.place_table_order(text,text,jsonb,text) from public;
 grant execute on function public.get_table_menu(text) to anon, authenticated;
 grant execute on function public.place_table_order(text,text,jsonb,text) to anon, authenticated;
+
+
+-- Keep the restaurant dashboard current when new orders arrive or change status.
+ALTER PUBLICATION supabase_realtime ADD TABLE public.orders;

@@ -155,6 +155,8 @@ export default function App() {
   const [vendorOrders, setVendorOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersMessage, setOrdersMessage] = useState('')
+  const [cashierMethods, setCashierMethods] = useState({})
+  const [receiptOrder, setReceiptOrder] = useState(null)
 
   function applyVendorSelection(row) {
     vendorOrdersRequest.current += 1
@@ -356,6 +358,32 @@ export default function App() {
       setOrdersMessage('Haala ajajaa jijjiiruun hin milkoofne.')
     } finally {
       orderStatusUpdates.current.delete(orderId)
+    }
+  }
+
+  async function confirmOrderPayment(order) {
+    const method = cashierMethods[order.id] || 'cash'
+    if (!vendorDbId || vendorStatus !== 'Raggaasifame' || order.status !== 'delivered' || order.payment_status === 'paid') {
+      setOrdersMessage('Kaffaltii mirkaneessuuf ajajni duraan maamila bira ga’uu qaba.')
+      return
+    }
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .update({ payment_status: 'paid', payment_method: method, paid_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .eq('vendor_id', vendorDbId)
+        .eq('payment_status', 'unpaid')
+        .select('id,payment_status,payment_method,paid_at')
+        .single()
+      if (error) throw error
+      const updated = { ...order, ...data }
+      setVendorOrders(current => current.map(item => item.id === order.id ? updated : item))
+      setReceiptOrder(updated)
+      setOrdersMessage('Kaffaltiin galmaa’eera. Receipt maxxansuu dandeessa.')
+    } catch (error) {
+      console.error('Payment confirmation error:', error)
+      setOrdersMessage('Kaffaltii galmeessuun hin milkoofne. Mirga account kee ilaali.')
     }
   }
 
@@ -869,6 +897,26 @@ export default function App() {
                       <><p><strong>Bilbila:</strong> {order.customer_phone}</p><p><strong>Magaalaa:</strong> {order.city} · {order.neighborhood}</p><p><strong>Teessoo:</strong> {order.delivery_address}</p></>
                     )}
                     <p><strong>Kaffaltii:</strong> {order.payment_status === 'paid' ? 'Kaffalameera' : 'Hin kaffalamne'}</p>
+                    {order.payment_status !== 'paid' && order.status === 'delivered' && (
+                      <div className="cashier-controls">
+                        <label>Cashier — mala kaffaltii</label>
+                        <select value={cashierMethods[order.id] || 'cash'}
+                          onChange={e => setCashierMethods(current => ({ ...current, [order.id]: e.target.value }))}>
+                          <option value="cash">Cash</option>
+                          <option value="telebirr">Telebirr</option>
+                          <option value="cbe_birr">CBE Birr</option>
+                          <option value="bank_transfer">Bank Transfer</option>
+                        </select>
+                        <button type="button" className="primary-button" onClick={() => confirmOrderPayment(order)}>
+                          Kaffaltii mirkaneessi
+                        </button>
+                      </div>
+                    )}
+                    {order.payment_status === 'paid' && (
+                      <button type="button" className="primary-button" onClick={() => setReceiptOrder(order)}>
+                        Receipt ilaali / maxxansi
+                      </button>
+                    )}
                     {order.delivery_notes && <p><strong>Yaada:</strong> {order.delivery_notes}</p>}
                     <p><strong>Haala amma:</strong> {order.status}</p>
                     <label>Haala ajajaa jijjiiri</label>
@@ -898,7 +946,25 @@ export default function App() {
                 </article>
               ))}
             </section>
-
+            {receiptOrder && (
+              <section className="milki-receipt-print">
+                <h2>MILKI FOOD DELIVERY</h2>
+                <h3>Receipt / Ragaa Kaffaltii</h3>
+                <p>Order: {receiptOrder.id}</p>
+                <p>Date: {new Date(receiptOrder.paid_at || receiptOrder.created_at).toLocaleString()}</p>
+                <p>Customer: {receiptOrder.customer_name}</p>
+                <p>Payment method: {receiptOrder.payment_method || 'Cash'}</p>
+                <ul>{(receiptOrder.order_items || []).map((item, index) => (
+                  <li key={index}>{item.item_name} — {item.quantity} × {Number(item.unit_price).toFixed(2)} ETB</li>
+                ))}</ul>
+                <h3>Total: {Number(receiptOrder.subtotal).toFixed(2)} ETB</h3>
+                <strong>PAID / KAFFALAMEERA</strong>
+                <div className="receipt-actions">
+                  <button type="button" className="primary-button" onClick={() => window.print()}>Receipt maxxansi</button>
+                  <button type="button" onClick={() => setReceiptOrder(null)}>Cufi</button>
+                </div>
+              </section>
+            )}
 
             <div className="vendor-switcher">
               <label>Daldalaa filadhu</label>

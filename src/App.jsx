@@ -284,7 +284,7 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_type,payment_status,restaurant_tables(table_name),order_items(item_name,unit_price,quantity,line_total)')
+        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_type,payment_status,payment_method,paid_at,restaurant_tables(table_name),order_items(item_name,unit_price,quantity,line_total)')
         .eq('vendor_id', selectedVendorId)
         .order('created_at', { ascending: false })
 
@@ -374,6 +374,7 @@ export default function App() {
         .eq('id', order.id)
         .eq('vendor_id', vendorDbId)
         .eq('payment_status', 'unpaid')
+        .eq('status', 'delivered')
         .select('id,payment_status,payment_method,paid_at')
         .single()
       if (error) throw error

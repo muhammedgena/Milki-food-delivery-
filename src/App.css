@@ -464,3 +464,37 @@ textarea:focus-visible {
   .table-order-screen { padding: 8px; }
   .table-order-card { padding: 14px; margin: 8px auto; }
 }
+
+
+.cashier-controls {
+  display: grid;
+  gap: 8px;
+  max-width: 360px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #dbe3ea;
+  border-radius: 12px;
+}
+.milki-receipt-print {
+  background: #fff;
+  color: #111;
+  max-width: 520px;
+  margin: 18px auto;
+  padding: 24px;
+  border: 1px dashed #777;
+  border-radius: 10px;
+}
+.receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+@media print {
+  body * { visibility: hidden !important; }
+  .milki-receipt-print, .milki-receipt-print * { visibility: visible !important; }
+  .milki-receipt-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: 0;
+    margin: 0;
+  }
+  .receipt-actions { display: none !important; }
+}

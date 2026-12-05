@@ -498,3 +498,26 @@ textarea:focus-visible {
   }
   .receipt-actions { display: none !important; }
 }
+
+.kitchen-actions {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.kitchen-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kitchen-actions button {
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  color: #172033;
+  font-weight: 600;
+}
+.kitchen-actions button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}

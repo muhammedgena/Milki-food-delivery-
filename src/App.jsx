@@ -919,7 +919,15 @@ export default function App() {
                     )}
                     {order.delivery_notes && <p><strong>Yaada:</strong> {order.delivery_notes}</p>}
                     <p><strong>Haala amma:</strong> {order.status}</p>
-                    <label>Haala ajajaa jijjiiri</label>
+                    <div className="kitchen-actions">
+                      <strong>Kitchen — tarkaanfii saffisaa</strong>
+                      <div>
+                        <button type="button" disabled={order.status === 'accepted'} onClick={() => updateVendorOrderStatus(order.id, 'accepted')}>Fudhadhu</button>
+                        <button type="button" disabled={order.status === 'preparing'} onClick={() => updateVendorOrderStatus(order.id, 'preparing')}>Qopheessaa</button>
+                        <button type="button" disabled={order.status === 'ready'} onClick={() => updateVendorOrderStatus(order.id, 'ready')}>READY</button>
+                      </div>
+                    </div>
+                    <label>Haala geejjibaa / tajaajilaa jijjiiri</label>
                     <select
                       value={order.status}
                       onChange={(e) => updateVendorOrderStatus(order.id, e.target.value)}

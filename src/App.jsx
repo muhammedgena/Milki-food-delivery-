@@ -318,6 +318,23 @@ export default function App() {
     }
   }, [showVendor, vendorDbId, vendorStatus, loadVendorOrders])
 
+  useEffect(() => {
+    if (!showVendor || !vendorDbId || vendorStatus !== 'Raggaasifame') return undefined
+    const channel = supabase
+      .channel(`vendor-orders-${vendorDbId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `vendor_id=eq.${vendorDbId}`
+      }, () => loadVendorOrders())
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [showVendor, vendorDbId, vendorStatus, loadVendorOrders])
+
   async function updateVendorOrderStatus(orderId, nextStatus) {
     const allowedStatuses = [
       'new', 'accepted', 'preparing', 'ready',

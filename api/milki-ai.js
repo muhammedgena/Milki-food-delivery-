@@ -145,7 +145,7 @@ LIVE MENU JSON: ${JSON.stringify(menu)}`
     const content = data.choices?.[0]?.message?.content
     if (typeof content !== 'string') throw new Error('AI response was empty')
     let parsed
-    const cleanContent = content.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '')
+    const cleanContent = content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')
     try { parsed = JSON.parse(cleanContent) } catch { throw new Error('AI response was not valid JSON') }
 
     const byId = new Map(menu.map(item => [item.id, item]))

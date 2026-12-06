@@ -399,3 +399,280 @@ textarea:focus-visible {
   width: 100%;
   box-sizing: border-box;
 }
+
+
+/* MILKI SMART RESTAURANT QR TABLE ORDERING */
+.table-manager, .table-order-card {
+  background: #fff;
+  border: 1px solid #ead6dc;
+  border-radius: 18px;
+  padding: 20px;
+  margin: 18px 0;
+  box-shadow: 0 8px 28px rgba(50, 10, 25, .07);
+}
+.table-create-form, .table-manager-item, .table-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.table-create-form input { flex: 1; min-width: 180px; }
+.table-manager-item {
+  justify-content: space-between;
+  border-top: 1px solid #eee;
+  padding: 14px 0;
+}
+.table-manager-item img { width: 112px; height: 112px; object-fit: contain; }
+.table-order-screen {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  overflow: auto;
+  background: #f8f5f2;
+  padding: 18px;
+}
+.table-order-card { max-width: 720px; margin: 24px auto; }
+.table-order-card input, .table-order-card textarea,
+.table-create-form input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d8c8cc;
+  border-radius: 10px;
+  margin: 7px 0 14px;
+  font: inherit;
+}
+.table-menu-list { display: grid; gap: 12px; margin: 18px 0; }
+.table-menu-item {
+  justify-content: space-between;
+  border: 1px solid #eee;
+  border-radius: 12px;
+  padding: 12px;
+}
+.table-menu-item img { width: 76px; height: 76px; object-fit: cover; border-radius: 10px; }
+.table-menu-item div { flex: 1; min-width: 120px; }
+.table-menu-item p { margin: 5px 0; }
+.table-menu-item button, .table-success button {
+  border: 0; border-radius: 9px; padding: 10px 14px;
+  background: #6d1933; color: white; font-weight: 700;
+}
+.table-success { background: #f1f8ef; border-radius: 14px; padding: 18px; }
+.table-order-card .primary-button { width: 100%; padding: 14px; }
+@media (max-width: 560px) {
+  .table-manager-item { align-items: flex-start; }
+  .table-manager-item img { width: 92px; height: 92px; }
+  .table-order-screen { padding: 8px; }
+  .table-order-card { padding: 14px; margin: 8px auto; }
+}
+
+
+.cashier-controls {
+  display: grid;
+  gap: 8px;
+  max-width: 360px;
+  margin: 12px 0;
+  padding: 12px;
+  border: 1px solid #dbe3ea;
+  border-radius: 12px;
+}
+.milki-receipt-print {
+  background: #fff;
+  color: #111;
+  max-width: 520px;
+  margin: 18px auto;
+  padding: 24px;
+  border: 1px dashed #777;
+  border-radius: 10px;
+}
+.receipt-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+@media print {
+  body * { visibility: hidden !important; }
+  .milki-receipt-print, .milki-receipt-print * { visibility: visible !important; }
+  .milki-receipt-print {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    max-width: none;
+    border: 0;
+    margin: 0;
+  }
+  .receipt-actions { display: none !important; }
+}
+
+.kitchen-actions {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.kitchen-actions > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kitchen-actions button {
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  color: #172033;
+  font-weight: 600;
+}
+.kitchen-actions button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+
+.staff-access-panel {
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #d9e2ec;
+  border-radius: 14px;
+  background: #fff;
+}
+.staff-access-panel form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 0;
+}
+.staff-access-panel input,
+.staff-access-panel select {
+  min-width: 190px;
+  flex: 1 1 190px;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+}
+.staff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+.staff-row p { margin: 5px 0; }
+.staff-row code { overflow-wrap: anywhere; }
+.staff-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.staff-order-actions button {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #f8fafc;
+}
+@media (max-width: 560px) {
+  .staff-access-panel form { display: grid; }
+  .staff-access-panel input, .staff-access-panel select { width: 100%; }
+}
+
+
+.milki-ai-panel {
+  margin: 24px 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #d8e3ec;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f4f9fc);
+  box-shadow: 0 8px 28px rgba(20, 55, 80, .07);
+}
+.milki-ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.milki-ai-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f3ff;
+  font-size: 24px;
+}
+.milki-ai-heading h2 { margin: 0 0 4px; }
+.milki-ai-heading p { margin: 0; color: #526477; font-size: .95rem; }
+.milki-ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 13px;
+  background: #f0f4f8;
+}
+.milki-ai-message {
+  max-width: min(88%, 620px);
+  padding: 11px 14px;
+  border-radius: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.milki-ai-message.assistant {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #e1e8ef;
+}
+.milki-ai-message.user {
+  align-self: flex-end;
+  color: #fff;
+  background: #145b82;
+}
+.milki-ai-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.milki-ai-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #cbd7e2;
+  border-radius: 11px;
+  background: #fff;
+}
+.milki-ai-form button {
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.milki-ai-suggestions {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d5e4ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.milki-ai-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f5;
+}
+.milki-ai-suggestion span { display: grid; gap: 3px; }
+.milki-ai-suggestion small { color: #64748b; }
+.milki-ai-suggestions > button { margin-top: 12px; }
+.milki-ai-notice { margin: 10px 0 0; color: #35546a; }
+.milki-ai-footnote {
+  display: block;
+  margin-top: 10px;
+  color: #64748b;
+  line-height: 1.4;
+}
+@media (max-width: 560px) {
+  .milki-ai-form { flex-wrap: wrap; }
+  .milki-ai-form input { flex-basis: 100%; }
+  .milki-ai-form button { flex: 1; }
+  .milki-ai-message { max-width: 96%; }
+}

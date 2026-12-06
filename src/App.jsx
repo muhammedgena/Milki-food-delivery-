@@ -5,6 +5,9 @@ import { supabase } from './lib/supabase'
 const HotelBooking = lazy(() => import('./HotelBooking'))
 const HotelRoomManagement = lazy(() => import('./HotelRoomManagement'))
 const HotelBookingManagement = lazy(() => import('./HotelBookingManagement'))
+import TableOrdering from './TableOrdering'
+import VendorStaffManagement from './VendorStaffManagement'
+import MilkiAI from './MilkiAI'
 import { Translate } from './i18n'
 
 const categories = [
@@ -154,6 +157,8 @@ export default function App() {
   const [vendorOrders, setVendorOrders] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [ordersMessage, setOrdersMessage] = useState('')
+  const [cashierMethods, setCashierMethods] = useState({})
+  const [receiptOrder, setReceiptOrder] = useState(null)
 
   function applyVendorSelection(row) {
     vendorOrdersRequest.current += 1
@@ -281,7 +286,7 @@ export default function App() {
     try {
       const { data, error } = await supabase
         .from('orders')
-        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_items(item_name,unit_price,quantity,line_total)')
+        .select('id,customer_name,customer_phone,city,neighborhood,delivery_address,delivery_notes,status,subtotal,created_at,order_type,payment_status,payment_method,paid_at,restaurant_tables(table_name),order_items(item_name,unit_price,quantity,line_total)')
         .eq('vendor_id', selectedVendorId)
         .order('created_at', { ascending: false })
 
@@ -312,6 +317,23 @@ export default function App() {
 
     return () => {
       active = false
+    }
+  }, [showVendor, vendorDbId, vendorStatus, loadVendorOrders])
+
+  useEffect(() => {
+    if (!showVendor || !vendorDbId || vendorStatus !== 'Raggaasifame') return undefined
+    const channel = supabase
+      .channel(`vendor-orders-${vendorDbId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'orders',
+        filter: `vendor_id=eq.${vendorDbId}`
+      }, () => loadVendorOrders())
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
     }
   }, [showVendor, vendorDbId, vendorStatus, loadVendorOrders])
 
@@ -355,6 +377,33 @@ export default function App() {
       setOrdersMessage('Haala ajajaa jijjiiruun hin milkoofne.')
     } finally {
       orderStatusUpdates.current.delete(orderId)
+    }
+  }
+
+  async function confirmOrderPayment(order) {
+    const method = cashierMethods[order.id] || 'cash'
+    if (!vendorDbId || vendorStatus !== 'Raggaasifame' || order.status !== 'delivered' || order.payment_status === 'paid') {
+      setOrdersMessage('Kaffaltii mirkaneessuuf ajajni duraan maamila bira ga’uu qaba.')
+      return
+    }
+    try {
+      const { data, error } = await supabase
+        .from('orders')
+        .update({ payment_status: 'paid', payment_method: method, paid_at: new Date().toISOString() })
+        .eq('id', order.id)
+        .eq('vendor_id', vendorDbId)
+        .eq('payment_status', 'unpaid')
+        .eq('status', 'delivered')
+        .select('id,payment_status,payment_method,paid_at')
+        .single()
+      if (error) throw error
+      const updated = { ...order, ...data }
+      setVendorOrders(current => current.map(item => item.id === order.id ? updated : item))
+      setReceiptOrder(updated)
+      setOrdersMessage('Kaffaltiin galmaa’eera. Receipt maxxansuu dandeessa.')
+    } catch (error) {
+      console.error('Payment confirmation error:', error)
+      setOrdersMessage('Kaffaltii galmeessuun hin milkoofne. Mirga account kee ilaali.')
     }
   }
 
@@ -753,6 +802,7 @@ export default function App() {
         </a>
         <nav className="milki-main-nav" aria-label="Main navigation">
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('menu')?.scrollIntoView({behavior:'smooth'})}>☰ Menu</button>
+          <button type="button" className="milki-anchor" onClick={() => document.getElementById('milki-ai')?.scrollIntoView({behavior:'smooth'})}>✨ Milki AI</button>
           <button type="button" className="milki-anchor" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>👤 Herrega</button>
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('order-tracking')?.scrollIntoView({behavior:'smooth'})}>📋 Ajaja Koo Hordofi</button>
           <button type="button" className="milki-anchor milki-login" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>🔐 Seeni</button>
@@ -772,6 +822,9 @@ export default function App() {
           )}
         </div>
       </header>
+
+      <TableOrdering user={user} />
+      <VendorStaffManagement user={user} vendorId={vendorDbId} vendorStatus={vendorStatus} />
 
       {showAccount && (
         <section id="customer-account">
@@ -836,6 +889,7 @@ export default function App() {
           <section className="vendor-panel">
             <h2>🏪 Dashboard Daldalaa</h2>
             <p>Nyaata kee galmeessi; gatii isaa ati murteessi.</p>
+            <TableOrdering user={user} vendorId={vendorDbId} vendorStatus={vendorStatus} />
 
             {vendorType?.toLowerCase() === 'hotel' && vendorDbId && vendorStatus === 'Raggaasifame' && (
               <>
@@ -859,12 +913,43 @@ export default function App() {
                       <strong>ID Ajajaa Guutuu:</strong> <code>{order.id}</code>
                     </p>
                     <p><strong>Maamila:</strong> {order.customer_name}</p>
-                    <p><strong>Bilbila:</strong> {order.customer_phone}</p>
-                    <p><strong>Magaalaa:</strong> {order.city} · {order.neighborhood}</p>
-                    <p><strong>Teessoo:</strong> {order.delivery_address}</p>
+                    {order.order_type === 'dine_in' ? (
+                      <p><strong>Ajaja:</strong> Mana nyaataa · <strong>Table:</strong> {order.restaurant_tables?.table_name || order.neighborhood}</p>
+                    ) : (
+                      <><p><strong>Bilbila:</strong> {order.customer_phone}</p><p><strong>Magaalaa:</strong> {order.city} · {order.neighborhood}</p><p><strong>Teessoo:</strong> {order.delivery_address}</p></>
+                    )}
+                    <p><strong>Kaffaltii:</strong> {order.payment_status === 'paid' ? 'Kaffalameera' : 'Hin kaffalamne'}</p>
+                    {order.payment_status !== 'paid' && order.status === 'delivered' && (
+                      <div className="cashier-controls">
+                        <label>Cashier — mala kaffaltii</label>
+                        <select value={cashierMethods[order.id] || 'cash'}
+                          onChange={e => setCashierMethods(current => ({ ...current, [order.id]: e.target.value }))}>
+                          <option value="cash">Cash</option>
+                          <option value="telebirr">Telebirr</option>
+                          <option value="cbe_birr">CBE Birr</option>
+                          <option value="bank_transfer">Bank Transfer</option>
+                        </select>
+                        <button type="button" className="primary-button" onClick={() => confirmOrderPayment(order)}>
+                          Kaffaltii mirkaneessi
+                        </button>
+                      </div>
+                    )}
+                    {order.payment_status === 'paid' && (
+                      <button type="button" className="primary-button" onClick={() => setReceiptOrder(order)}>
+                        Receipt ilaali / maxxansi
+                      </button>
+                    )}
                     {order.delivery_notes && <p><strong>Yaada:</strong> {order.delivery_notes}</p>}
                     <p><strong>Haala amma:</strong> {order.status}</p>
-                    <label>Haala ajajaa jijjiiri</label>
+                    <div className="kitchen-actions">
+                      <strong>Kitchen — tarkaanfii saffisaa</strong>
+                      <div>
+                        <button type="button" disabled={order.status === 'accepted'} onClick={() => updateVendorOrderStatus(order.id, 'accepted')}>Fudhadhu</button>
+                        <button type="button" disabled={order.status === 'preparing'} onClick={() => updateVendorOrderStatus(order.id, 'preparing')}>Qopheessaa</button>
+                        <button type="button" disabled={order.status === 'ready'} onClick={() => updateVendorOrderStatus(order.id, 'ready')}>READY</button>
+                      </div>
+                    </div>
+                    <label>Haala geejjibaa / tajaajilaa jijjiiri</label>
                     <select
                       value={order.status}
                       onChange={(e) => updateVendorOrderStatus(order.id, e.target.value)}
@@ -891,7 +976,25 @@ export default function App() {
                 </article>
               ))}
             </section>
-
+            {receiptOrder && (
+              <section className="milki-receipt-print">
+                <h2>MILKI FOOD DELIVERY</h2>
+                <h3>Receipt / Ragaa Kaffaltii</h3>
+                <p>Order: {receiptOrder.id}</p>
+                <p>Date: {new Date(receiptOrder.paid_at || receiptOrder.created_at).toLocaleString()}</p>
+                <p>Customer: {receiptOrder.customer_name}</p>
+                <p>Payment method: {receiptOrder.payment_method || 'Cash'}</p>
+                <ul>{(receiptOrder.order_items || []).map((item, index) => (
+                  <li key={index}>{item.item_name} — {item.quantity} × {Number(item.unit_price).toFixed(2)} ETB</li>
+                ))}</ul>
+                <h3>Total: {Number(receiptOrder.subtotal).toFixed(2)} ETB</h3>
+                <strong>PAID / KAFFALAMEERA</strong>
+                <div className="receipt-actions">
+                  <button type="button" className="primary-button" onClick={() => window.print()}>Receipt maxxansi</button>
+                  <button type="button" onClick={() => setReceiptOrder(null)}>Cufi</button>
+                </div>
+              </section>
+            )}
 
             <div className="vendor-switcher">
               <label>Daldalaa filadhu</label>
@@ -1014,6 +1117,12 @@ export default function App() {
             ))}
           </section>
         )}
+
+        <MilkiAI
+          language={language}
+          items={items}
+          onAddItems={chosen => setCart(previous => [...previous, ...chosen])}
+        />
 
         <section className="menu-section">
           <h2>🛒 Cart Koo ({cart.length})</h2>

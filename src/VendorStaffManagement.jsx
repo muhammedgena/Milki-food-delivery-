@@ -40,9 +40,11 @@ export default function VendorStaffManagement({ user, vendorId, vendorStatus }) 
 
   async function loadStaffOrders() {
     if (!membership) return
-    const { data, error } = await supabase.from('orders')
+    let query = supabase.from('orders')
       .select('id,customer_name,customer_phone,city,delivery_address,status,subtotal,order_type,payment_status,payment_method,created_at')
-      .eq('vendor_id', membership.vendor_id).order('created_at', { ascending: false }).limit(50)
+      .eq('vendor_id', membership.vendor_id)
+    if (membership.role === 'delivery') query = query.neq('order_type', 'dine_in')
+    const { data, error } = await query.order('created_at', { ascending: false }).limit(50)
     if (error) setNotice('Ajajoota argachuu hin dandeenye.')
     else setOrders(data || [])
   }
@@ -138,7 +140,7 @@ export default function VendorStaffManagement({ user, vendorId, vendorStatus }) 
         {orders.map(order => <article className="staff-row" key={order.id}>
           <div><b>#{order.id.slice(0, 8)} · {order.customer_name}</b>
             <p>{order.order_type === 'dine_in' ? 'Dine-in' : 'Delivery'} · {order.status} · {Number(order.subtotal).toFixed(2)} ETB</p>
-            {membership.role === 'delivery' && order.order_type !== 'dine_in' && <p>{order.city} · {order.customer_phone}</p>}
+            {membership.role === 'delivery' && <p>{order.city} · {order.delivery_address} · {order.customer_phone}</p>}
 
             <p>Kaffaltii: {order.payment_status}</p>
           </div>

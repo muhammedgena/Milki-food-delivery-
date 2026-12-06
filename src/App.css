@@ -572,3 +572,107 @@ textarea:focus-visible {
   .staff-access-panel form { display: grid; }
   .staff-access-panel input, .staff-access-panel select { width: 100%; }
 }
+
+
+.milki-ai-panel {
+  margin: 24px 0;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid #d8e3ec;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ffffff, #f4f9fc);
+  box-shadow: 0 8px 28px rgba(20, 55, 80, .07);
+}
+.milki-ai-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.milki-ai-icon {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: #e8f3ff;
+  font-size: 24px;
+}
+.milki-ai-heading h2 { margin: 0 0 4px; }
+.milki-ai-heading p { margin: 0; color: #526477; font-size: .95rem; }
+.milki-ai-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 13px;
+  background: #f0f4f8;
+}
+.milki-ai-message {
+  max-width: min(88%, 620px);
+  padding: 11px 14px;
+  border-radius: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.milki-ai-message.assistant {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid #e1e8ef;
+}
+.milki-ai-message.user {
+  align-self: flex-end;
+  color: #fff;
+  background: #145b82;
+}
+.milki-ai-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.milki-ai-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #cbd7e2;
+  border-radius: 11px;
+  background: #fff;
+}
+.milki-ai-form button {
+  border-radius: 10px;
+  padding: 10px 14px;
+}
+.milki-ai-suggestions {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d5e4ef;
+  border-radius: 12px;
+  background: #fff;
+}
+.milki-ai-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid #edf1f5;
+}
+.milki-ai-suggestion span { display: grid; gap: 3px; }
+.milki-ai-suggestion small { color: #64748b; }
+.milki-ai-suggestions > button { margin-top: 12px; }
+.milki-ai-notice { margin: 10px 0 0; color: #35546a; }
+.milki-ai-footnote {
+  display: block;
+  margin-top: 10px;
+  color: #64748b;
+  line-height: 1.4;
+}
+@media (max-width: 560px) {
+  .milki-ai-form { flex-wrap: wrap; }
+  .milki-ai-form input { flex-basis: 100%; }
+  .milki-ai-form button { flex: 1; }
+  .milki-ai-message { max-width: 96%; }
+}

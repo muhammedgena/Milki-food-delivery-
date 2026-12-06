@@ -802,6 +802,7 @@ export default function App() {
         </a>
         <nav className="milki-main-nav" aria-label="Main navigation">
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('menu')?.scrollIntoView({behavior:'smooth'})}>☰ Menu</button>
+          <button type="button" className="milki-anchor" onClick={() => document.getElementById('milki-ai')?.scrollIntoView({behavior:'smooth'})}>✨ Milki AI</button>
           <button type="button" className="milki-anchor" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>👤 Herrega</button>
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('order-tracking')?.scrollIntoView({behavior:'smooth'})}>📋 Ajaja Koo Hordofi</button>
           <button type="button" className="milki-anchor milki-login" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>🔐 Seeni</button>

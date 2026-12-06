@@ -110,7 +110,7 @@ Do not state numeric prices in your reply text; the interface displays verified 
 Do not submit orders or collect payment. The customer must review and tap Add to Cart; payment is after receiving/being served.
 Return ONLY valid JSON with this shape:
 {"reply":"short customer-facing response","items":[{"menu_item_id":"exact UUID from menu","quantity":1}]}
-Only include items when the customer clearly asks to order or accepts a suggested item. Never include an ID not in the menu.
+Include an item when the customer clearly asks to order, accepts a suggested item, OR asks about a specific item's price or availability. For a price/availability question, include the exact item with quantity 1 for display only; the customer must still choose whether to add it to the cart. Never include an ID not in the menu.
 LIVE MENU JSON: ${JSON.stringify(menu)}`
 
     const token = process.env.VERCEL_OIDC_TOKEN || process.env.AI_GATEWAY_API_KEY

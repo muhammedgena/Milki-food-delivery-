@@ -127,8 +127,7 @@ LIVE MENU JSON: ${JSON.stringify(menu)}`
           { role: 'user', content: text }
         ],
         temperature: 0.2,
-        max_tokens: 500,
-        response_format: { type: 'json_object' }
+        max_tokens: 500
       })
     })
 
@@ -146,7 +145,8 @@ LIVE MENU JSON: ${JSON.stringify(menu)}`
     const content = data.choices?.[0]?.message?.content
     if (typeof content !== 'string') throw new Error('AI response was empty')
     let parsed
-    try { parsed = JSON.parse(content) } catch { throw new Error('AI response was not valid JSON') }
+    const cleanContent = content.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/, '')
+    try { parsed = JSON.parse(cleanContent) } catch { throw new Error('AI response was not valid JSON') }
 
     const byId = new Map(menu.map(item => [item.id, item]))
     const selected = Array.isArray(parsed.items) ? parsed.items.slice(0, 8).flatMap(item => {

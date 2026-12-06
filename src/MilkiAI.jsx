@@ -114,7 +114,7 @@ export default function MilkiAI({ language = 'en', items = [], onAddItems }) {
   }
 
   return (
-    <section className="milki-ai-panel" aria-label={t.title}>
+    <section className="milki-ai-panel" id="milki-ai" aria-label={t.title}>
       <div className="milki-ai-heading">
         <div className="milki-ai-icon" aria-hidden="true">✨</div>
         <div><h2>{t.title}</h2><p>{t.subtitle}</p></div>

@@ -7,6 +7,7 @@ const HotelRoomManagement = lazy(() => import('./HotelRoomManagement'))
 const HotelBookingManagement = lazy(() => import('./HotelBookingManagement'))
 import TableOrdering from './TableOrdering'
 import VendorStaffManagement from './VendorStaffManagement'
+import MilkiAI from './MilkiAI'
 import { Translate } from './i18n'
 
 const categories = [
@@ -1115,6 +1116,12 @@ export default function App() {
             ))}
           </section>
         )}
+
+        <MilkiAI
+          language={language}
+          items={items}
+          onAddItems={chosen => setCart(previous => [...previous, ...chosen])}
+        />
 
         <section className="menu-section">
           <h2>🛒 Cart Koo ({cart.length})</h2>

@@ -41,7 +41,7 @@ export default function VendorStaffManagement({ user, vendorId, vendorStatus }) 
   async function loadStaffOrders() {
     if (!membership) return
     const { data, error } = await supabase.from('orders')
-      .select('id,customer_name,customer_phone,status,subtotal,order_type,payment_status,payment_method,created_at')
+      .select('id,customer_name,customer_phone,city,delivery_address,status,subtotal,order_type,payment_status,payment_method,created_at')
       .eq('vendor_id', membership.vendor_id).order('created_at', { ascending: false }).limit(50)
     if (error) setNotice('Ajajoota argachuu hin dandeenye.')
     else setOrders(data || [])
@@ -138,12 +138,19 @@ export default function VendorStaffManagement({ user, vendorId, vendorStatus }) 
         {orders.map(order => <article className="staff-row" key={order.id}>
           <div><b>#{order.id.slice(0, 8)} · {order.customer_name}</b>
             <p>{order.order_type === 'dine_in' ? 'Dine-in' : 'Delivery'} · {order.status} · {Number(order.subtotal).toFixed(2)} ETB</p>
+            {membership.role === 'delivery' && order.order_type !== 'dine_in' && <p>{order.city} · {order.customer_phone}</p>}
+
             <p>Kaffaltii: {order.payment_status}</p>
           </div>
           <div className="staff-order-actions">
             {['manager','kitchen','waiter'].includes(membership.role) && <>
               {['accepted','preparing','ready'].map(action => <button type="button" key={action} onClick={() => runStaffAction(order, action)} disabled={order.status === action}>{action}</button>)}
             </>}
+            {['manager','delivery'].includes(membership.role) && (
+              <div className="staff-order-actions">
+                {['on_the_way','delivered'].map(action => <button type="button" key={action} onClick={() => runStaffAction(order, action)} disabled={order.status === action}>{action === 'on_the_way' ? 'On the way' : 'Delivered'}</button>)}
+              </div>
+            )}
             {['manager','cashier'].includes(membership.role) && order.status === 'delivered' && order.payment_status === 'unpaid' && (
               <select defaultValue="" onChange={e => e.target.value && runStaffAction(order, 'paid', e.target.value)}>
                 <option value="" disabled>Kaffaltii galmeessi</option>

@@ -79,6 +79,12 @@ function OwnerPanel({onClose}){
   const [password,setPassword]=useState('')
   const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem('milki-owner-session')||'null')}catch{return null}})
   const [owner,setOwner]=useState(null)
+  const [restaurants,setRestaurants]=useState([])
+  const [restaurantName,setRestaurantName]=useState('')
+  const [restaurantSlug,setRestaurantSlug]=useState('')
+  const [restaurantPhone,setRestaurantPhone]=useState('')
+  const [restaurantAddress,setRestaurantAddress]=useState('')
+  const [creating,setCreating]=useState(false)
   const [items,setItems]=useState([])
   const [orders,setOrders]=useState([])
   const [busy,setBusy]=useState(false)
@@ -93,28 +99,35 @@ function OwnerPanel({onClose}){
   const [available,setAvailable]=useState(true)
   const base=import.meta.env.VITE_SUPABASE_URL
   const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-  async function api(path,options={}){
-    const r=await fetch(base+'/rest/v1/'+path,{...options,headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',Prefer:options.method==='POST'?'return=representation':'return=representation',...(options.headers||{})}})
+
+  async function api(path,options={},tokenSession=session){
+    const r=await fetch(base+'/rest/v1/'+path,{...options,headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token,'Content-Type':'application/json',Prefer:'return=representation',...(options.headers||{})}})
     const d=await r.json().catch(()=>[])
     if(!r.ok)throw new Error(d.message||d.msg||'Request failed')
     return d
   }
-  async function load(tokenSession){
+
+  async function load(tokenSession,preferredId=null){
     setBusy(true);setError('')
     try{
-      const r=await fetch(base+'/rest/v1/restaurant_settings?select=*&limit=1',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}})
-      const s=await r.json();if(!r.ok)throw new Error('Could not load restaurant settings')
-      const settings=s[0]
-      if(!settings||String(settings.owner_email||'').toLowerCase()!==String(tokenSession.user.email||'').toLowerCase())throw new Error('This email is not assigned as the restaurant owner.')
-      setOwner(settings)
+      const r=await fetch(base+'/rest/v1/restaurant_settings?select=*&order=created_at.asc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}})
+      const all=await r.json()
+      if(!r.ok)throw new Error('Could not load restaurant accounts')
+      const mine=(Array.isArray(all)?all:[]).filter(x=>x.owner_id===tokenSession.user.id||String(x.owner_email||'').toLowerCase()===String(tokenSession.user.email||'').toLowerCase())
+      setRestaurants(mine)
+      if(!mine.length){setOwner(null);setItems([]);setOrders([]);return}
+      const selected=mine.find(x=>x.id===preferredId)||mine.find(x=>x.id===owner?.id)||mine[0]
+      setOwner(selected)
+      const filter='restaurant_id=eq.'+encodeURIComponent(selected.id)
       const [mi,ord]=await Promise.all([
-        fetch(base+'/rest/v1/menu_items?select=*&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(x=>x.json()),
-        fetch(base+'/rest/v1/restaurant_orders?select=*&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(x=>x.json())
+        fetch(base+'/rest/v1/menu_items?select=*&'+filter+'&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load menu');return d}),
+        fetch(base+'/rest/v1/restaurant_orders?select=*&'+filter+'&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load orders');return d})
       ])
       setItems(Array.isArray(mi)?mi:[]);setOrders(Array.isArray(ord)?ord:[])
-    }catch(e){setError(e.message);setOwner(null)}
+    }catch(e){setError(e.message);setOwner(null);setItems([]);setOrders([])}
     finally{setBusy(false)}
   }
+
   useEffect(()=>{if(session)load(session)},[])
   async function login(e){
     e.preventDefault();setBusy(true);setError('');setMessage('')
@@ -127,42 +140,63 @@ function OwnerPanel({onClose}){
       localStorage.setItem('milki-owner-session',JSON.stringify(next));setSession(next);await load(next)
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  function logout(){localStorage.removeItem('milki-owner-session');setSession(null);setOwner(null);setItems([]);setOrders([])}
+
+  async function createRestaurant(e){
+    e.preventDefault();if(!session)return
+    setBusy(true);setError('');setMessage('')
+    const slug=(restaurantSlug||restaurantName).toLowerCase().trim().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+    try{
+      await api('rpc/register_restaurant',{method:'POST',body:JSON.stringify({p_restaurant_name:restaurantName.trim(),p_slug:slug,p_phone:restaurantPhone.trim()||null,p_address:restaurantAddress.trim()||null})})
+      setRestaurantName('');setRestaurantSlug('');setRestaurantPhone('');setRestaurantAddress('');setCreating(false)
+      setMessage('Restaurant registered successfully.')
+      await load(session)
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+
+  function logout(){localStorage.removeItem('milki-owner-session');setSession(null);setOwner(null);setRestaurants([]);setItems([]);setOrders([])}
   function resetForm(){setEditing(null);setName('');setPrice('');setImage('');setPhoto(null);setAvailable(true)}
   async function saveItem(e){
-    e.preventDefault();setBusy(true);setError('');setMessage('')
+    e.preventDefault();if(!owner)return
+    setBusy(true);setError('');setMessage('')
     try{
       let imageUrl=image
       if(photo){
         const ext=(photo.name.split('.').pop()||'jpg').toLowerCase()
-        const path='menu/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext
+        const path=owner.id+'/menu/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext
         const upload=await fetch(base+'/storage/v1/object/restaurant-menu/'+path,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':photo.type,'x-upsert':'true'},body:photo})
         if(!upload.ok)throw new Error('Photo upload failed')
         imageUrl=base+'/storage/v1/object/public/restaurant-menu/'+path
       }
-      const payload={name_en:name.trim(),price:Number(price),image_url:imageUrl||null,is_available:available,updated_at:new Date().toISOString()}
+      const payload={restaurant_id:owner.id,name_en:name.trim(),price:Number(price),image_url:imageUrl||null,is_available:available,updated_at:new Date().toISOString()}
       if(!payload.name_en||!Number.isFinite(payload.price)||payload.price<=0)throw new Error('Enter a food name and valid price')
-      if(editing)await api('menu_items?id=eq.'+editing,{method:'PATCH',body:JSON.stringify(payload)})
+      if(editing)await api('menu_items?id=eq.'+editing+'&restaurant_id=eq.'+owner.id,{method:'PATCH',body:JSON.stringify(payload)})
       else await api('menu_items',{method:'POST',body:JSON.stringify(payload)})
-      setMessage('Menu saved successfully.');resetForm();await load(session)
+      setMessage('Menu saved successfully.');resetForm();await load(session,owner.id)
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
   async function deleteItem(id){
     if(!confirm('Delete this menu item?'))return
-    setBusy(true);try{await api('menu_items?id=eq.'+id,{method:'DELETE'});await load(session);setMessage('Menu item deleted.')}catch(e){setError(e.message)}finally{setBusy(false)}
+    setBusy(true);try{await api('menu_items?id=eq.'+id+'&restaurant_id=eq.'+owner.id,{method:'DELETE'});await load(session,owner.id);setMessage('Menu item deleted.')}catch(e){setError(e.message)}finally{setBusy(false)}
   }
   async function changeStatus(id,status){
     setBusy(true);setError('')
-    try{await api('restaurant_orders?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,updated_at:new Date().toISOString()})});await load(session)}catch(e){setError(e.message)}finally{setBusy(false)}
+    try{await api('restaurant_orders?id=eq.'+id+'&restaurant_id=eq.'+owner.id,{method:'PATCH',body:JSON.stringify({status,updated_at:new Date().toISOString()})});await load(session,owner.id)}catch(e){setError(e.message)}finally{setBusy(false)}
   }
+
+  const shareUrl=owner?window.location.origin+window.location.pathname+'?restaurant='+encodeURIComponent(owner.slug):''
   return <div className="owner-backdrop"><section className="owner-panel">
     <header className="owner-head"><div><span className="eyebrow">MILKI AI SMART RESTAURANT</span><h2>Owner dashboard</h2></div><button className="owner-close" onClick={onClose}>✕</button></header>
-    {!session?<form className="owner-login" onSubmit={login}><h3>{signup?'Create owner account':'Owner sign in'}</h3><p>{signup?'Register with the restaurant owner email address.':'Sign in with your restaurant owner account.'}</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create account':'Sign in')}</button><button type="button" className="owner-switch" onClick={()=>setSignup(!signup)}>{signup?'Already registered? Sign in':'New owner? Create account'}</button></form>:
-    !owner?<div className="owner-login"><p>{busy?'Loading owner account…':error||'Owner account not connected.'}</p><button className="confirm-button" onClick={logout}>Sign out</button></div>:
-    <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button><button onClick={logout}>Sign out</button></div>
-      {tab==='orders'?<div className="owner-content"><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</div>:
-      <div className="owner-content"><h3>{editing?'Edit menu item':'Add menu item'}</h3><form className="owner-item-form" onSubmit={saveItem}><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Food name (English)"/><input required type="number" min="0.01" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Price in ETB"/><input value={image} onChange={e=>setImage(e.target.value)} placeholder="Image URL (optional)"/><label className="photo-label">Or upload food photo <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label><label><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available</label><button className="confirm-button" disabled={busy}>{busy?'Saving…':editing?'Update food':'Add food'}</button>{editing&&<button type="button" onClick={resetForm}>Cancel edit</button>}</form><div className="owner-menu-list">{items.map(x=><article key={x.id}><div><b>{x.name_en}</b><span>{Number(x.price).toLocaleString()} ETB · {x.is_available?'Available':'Unavailable'}</span></div><button onClick={()=>{setEditing(x.id);setName(x.name_en);setPrice(String(x.price));setImage(x.image_url||'');setAvailable(x.is_available);setPhoto(null)}}>Edit</button><button onClick={()=>deleteItem(x.id)}>Delete</button></article>)}</div></div>}
+    {!session?<form className="owner-login" onSubmit={login}><h3>{signup?'Create owner account':'Owner sign in'}</h3><p>{signup?'Register with your restaurant owner email address.':'Sign in with your restaurant owner account.'}</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create account':'Sign in')}</button><button type="button" className="owner-switch" onClick={()=>setSignup(!signup)}>{signup?'Already registered? Sign in':'New owner? Create account'}</button></form>:
+    !owner?<div className="owner-content"><h3>Register your restaurant</h3><p>Your verified account can register a restaurant and receive its own menu, orders and public link.</p><form className="owner-item-form" onSubmit={createRestaurant}><input required value={restaurantName} onChange={e=>setRestaurantName(e.target.value)} placeholder="Restaurant name"/><input value={restaurantSlug} onChange={e=>setRestaurantSlug(e.target.value)} placeholder="Website name (optional)"/><input value={restaurantPhone} onChange={e=>setRestaurantPhone(e.target.value)} placeholder="Phone (optional)"/><input value={restaurantAddress} onChange={e=>setRestaurantAddress(e.target.value)} placeholder="Address (optional)"/><button className="confirm-button" disabled={busy}>{busy?'Registering…':'Register restaurant'}</button></form><button className="owner-switch" onClick={logout}>Sign out</button></div>:
+    <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button><button onClick={()=>setCreating(!creating)}>+ Restaurant</button><button onClick={logout}>Sign out</button></div>
+      <div className="owner-content">
+        <label>My restaurants <select value={owner.id} onChange={e=>load(session,e.target.value)}>{restaurants.map(r=><option key={r.id} value={r.id}>{r.restaurant_name}</option>)}</select></label>
+        <p>Public menu link: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a></p>
+        {creating&&<form className="owner-item-form" onSubmit={createRestaurant}><h3>Add another restaurant</h3><input required value={restaurantName} onChange={e=>setRestaurantName(e.target.value)} placeholder="Restaurant name"/><input value={restaurantSlug} onChange={e=>setRestaurantSlug(e.target.value)} placeholder="Website name (optional)"/><input value={restaurantPhone} onChange={e=>setRestaurantPhone(e.target.value)} placeholder="Phone (optional)"/><input value={restaurantAddress} onChange={e=>setRestaurantAddress(e.target.value)} placeholder="Address (optional)"/><button className="confirm-button" disabled={busy}>{busy?'Registering…':'Register restaurant'}</button></form>}
+        {tab==='orders'?<><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</>:
+        <><h3>{editing?'Edit menu item':'Add menu item'}</h3><form className="owner-item-form" onSubmit={saveItem}><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Food name (English)"/><input required type="number" min="0.01" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Price in ETB"/><input value={image} onChange={e=>setImage(e.target.value)} placeholder="Image URL (optional)"/><label className="photo-label">Or upload food photo <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label><label><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available</label><button className="confirm-button" disabled={busy}>{busy?'Saving…':editing?'Update food':'Add food'}</button>{editing&&<button type="button" onClick={resetForm}>Cancel edit</button>}</form><div className="owner-menu-list">{items.map(x=><article key={x.id}><div><b>{x.name_en}</b><span>{Number(x.price).toLocaleString()} ETB · {x.is_available?'Available':'Unavailable'}</span></div><button onClick={()=>{setEditing(x.id);setName(x.name_en);setPrice(String(x.price));setImage(x.image_url||'');setAvailable(x.is_available);setPhoto(null)}}>Edit</button><button onClick={()=>deleteItem(x.id)}>Delete</button></article>)}</div></>}
+      </div>
     </>}
-    {error&&owner&&<p className="owner-error">{error}</p>}{message&&<p className="order-notice">{message}</p>}
+    {error&&<p className="owner-error">{error}</p>}{message&&<p className="order-notice">{message}</p>}
   </section></div>
 }

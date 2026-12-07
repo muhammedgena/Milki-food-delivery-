@@ -24,10 +24,11 @@ export default function App() {
   const [notice,setNotice]=useState('')
   const [tableId,setTableId]=useState('')
   const [ownerOpen,setOwnerOpen]=useState(false)
+  const restaurantSlug=new URLSearchParams(window.location.search).get('restaurant')||'milki-ai-smart-restaurant'
   const t=words[lang]
   useEffect(()=>{
     setTableId(new URLSearchParams(window.location.search).get('table_id')||'')
-    fetch('/api/menu').then(r=>r.ok?r.json():Promise.reject()).then(d=>{setMenu(d.items||[]);setRestaurant(d.restaurant||null)}).catch(()=>setLoadError(true))
+    fetch('/api/menu?restaurant='+encodeURIComponent(restaurantSlug)).then(r=>r.ok?r.json():Promise.reject()).then(d=>{setMenu(d.items||[]);setRestaurant(d.restaurant||null)}).catch(()=>setLoadError(true))
   },[])
   const total=useMemo(()=>cart.reduce((sum,x)=>sum+x.price*x.quantity,0),[cart])
   function addItem(id,quantity=1){
@@ -40,7 +41,7 @@ export default function App() {
     if(!cart.length||placing)return
     setPlacing(true);setNotice('')
     try{
-      const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart.map(x=>({menu_item_id:x.id,quantity:x.quantity})),customer_name:customerName,table_id:tableId||null,notes})})
+      const r=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({items:cart.map(x=>({menu_item_id:x.id,quantity:x.quantity})),customer_name:customerName,table_id:tableId||null,notes,restaurant:restaurantSlug})})
       const d=await r.json();if(!r.ok)throw new Error(d.error||t.error)
       setNotice(t.success+' #'+d.order_number+' · '+Number(d.total_amount).toLocaleString()+' ETB')
       setCart([]);setCustomerName('');setNotes('')
@@ -51,7 +52,7 @@ export default function App() {
     const history=messages.slice(-8)
     setMessages(m=>[...m,{role:'user',content:text}]);setInput('');setBusy(true)
     try{
-      const r=await fetch('/api/milki-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,history,language:lang})})
+      const r=await fetch('/api/milki-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text,history,language:lang,restaurant:restaurantSlug})})
       const d=await r.json();if(!r.ok)throw new Error(d.error||t.aiError)
       setMessages(m=>[...m,{role:'assistant',content:d.reply||t.hello,items:d.items||[]}])
     }catch{setMessages(m=>[...m,{role:'assistant',content:t.aiError}])}finally{setBusy(false)}

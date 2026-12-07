@@ -23,6 +23,7 @@ export default function App() {
   const [placing,setPlacing]=useState(false)
   const [notice,setNotice]=useState('')
   const [tableId,setTableId]=useState('')
+  const [ownerOpen,setOwnerOpen]=useState(false)
   const t=words[lang]
   useEffect(()=>{
     setTableId(new URLSearchParams(window.location.search).get('table_id')||'')
@@ -56,7 +57,8 @@ export default function App() {
     }catch{setMessages(m=>[...m,{role:'assistant',content:t.aiError}])}finally{setBusy(false)}
   }
   return <main className="shell">
-    <header className="top"><a className="brand" href="#"><span className="brandmark">M</span><span>MILKI <b>AI</b><small>SMART RESTAURANT</small></span></a><select aria-label="Language" value={lang} onChange={e=>setLang(e.target.value)}><option value="en">English</option><option value="om">Afaan Oromoo</option><option value="am">አማርኛ</option></select></header>
+    <header className="top"><a className="brand" href="#"><span className="brandmark">M</span><span>MILKI <b>AI</b><small>SMART RESTAURANT</small></span></a><button className="owner-link" onClick={()=>setOwnerOpen(true)}>Owner</button><select aria-label="Language" value={lang} onChange={e=>setLang(e.target.value)}><option value="en">English</option><option value="om">Afaan Oromoo</option><option value="am">አማርኛ</option></select></header>
+    {ownerOpen&&<OwnerPanel onClose={()=>setOwnerOpen(false)} />}
     <section className="hero"><div className="hero-copy"><span className="eyebrow">✦ {t.tag}</span><h1>{t.title}</h1><p>{t.sub}</p><a className="hero-link" href="#menu">{t.menu} <span>↓</span></a></div><div className="hero-art"><div className="plate"><div className="food">🍽️</div></div><span className="spark s1">✦</span><span className="spark s2">✧</span><span className="art-note">Scan • Talk • Choose • Confirm</span></div></section>
     <section id="menu" className="menu-section"><div className="section-heading"><div><span className="eyebrow">{restaurant?.restaurant_name||'MILKI AI SMART RESTAURANT'}</span><h2>{t.menu}</h2></div><span className="count">{menu.length} {t.items}</span></div>
       {loadError?<p className="empty">{t.empty}</p>:menu.length===0?<p className="empty">{t.empty}</p>:<div className="menu-grid">{menu.map(item=><article className="food-card" key={item.id}><div className="food-photo">{item.image_url?<img src={item.image_url} alt={itemName(item,lang)}/>:<span>🍲</span>}</div><div className="food-info"><div><h3>{itemName(item,lang)}</h3><p>{itemDescription(item,lang)}</p></div><strong>{Number(item.price).toLocaleString()} <small>ETB</small></strong></div><button className="add-button" onClick={()=>addItem(item.id)}>{t.add} +</button></article>)}</div>}
@@ -68,4 +70,95 @@ export default function App() {
     <section className="ai-section" id="ai"><div className="ai-intro"><span className="ai-orb">✦</span><span className="eyebrow">YOUR FRIENDLY FOOD GUIDE</span><h2>{t.ask}</h2><p>{t.hello}</p></div><div className="chat"><div className="chat-messages">{messages.length===0?<div className="bubble bot">{t.hello}</div>:messages.map((m,i)=><div key={i} className={'bubble '+(m.role==='user'?'user':'bot')}>{m.content}{m.items?.length>0&&<div className="suggestions">{m.items.map(x=><div key={x.menu_item_id} className="suggestion"><span><b>{itemName(x,lang)}</b> · {Number(x.price).toLocaleString()} ETB</span><button onClick={()=>addItem(x.menu_item_id,x.quantity)}>{t.add} +</button></div>)}</div>}</div>)}{busy&&<div className="bubble bot">{t.loading}</div>}</div><form className="chat-form" onSubmit={send}><input value={input} onChange={e=>setInput(e.target.value)} placeholder={t.placeholder} maxLength={1000}/><button disabled={busy||!input.trim()}>{t.send} ↗</button></form></div></section>
     <footer>© {new Date().getFullYear()} MILKI AI SMART RESTAURANT <span>Order Easy. Eat Happy.</span></footer>
   </main>
+}
+
+function OwnerPanel({onClose}){
+  const [email,setEmail]=useState('')
+  const [password,setPassword]=useState('')
+  const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem('milki-owner-session')||'null')}catch{return null}})
+  const [owner,setOwner]=useState(null)
+  const [items,setItems]=useState([])
+  const [orders,setOrders]=useState([])
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const [message,setMessage]=useState('')
+  const [tab,setTab]=useState('orders')
+  const [editing,setEditing]=useState(null)
+  const [name,setName]=useState('')
+  const [price,setPrice]=useState('')
+  const [image,setImage]=useState('')
+  const [photo,setPhoto]=useState(null)
+  const [available,setAvailable]=useState(true)
+  const base=import.meta.env.VITE_SUPABASE_URL
+  const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+  async function api(path,options={}){
+    const r=await fetch(base+'/rest/v1/'+path,{...options,headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json',Prefer:options.method==='POST'?'return=representation':'return=representation',...(options.headers||{})}})
+    const d=await r.json().catch(()=>[])
+    if(!r.ok)throw new Error(d.message||d.msg||'Request failed')
+    return d
+  }
+  async function load(tokenSession){
+    setBusy(true);setError('')
+    try{
+      const r=await fetch(base+'/rest/v1/restaurant_settings?select=*&limit=1',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}})
+      const s=await r.json();if(!r.ok)throw new Error('Could not load restaurant settings')
+      const settings=s[0]
+      if(!settings||settings.owner_id!==tokenSession.user.id)throw new Error('This account is not assigned as the restaurant owner yet. Ask the administrator to connect your account.')
+      setOwner(settings)
+      const [mi,ord]=await Promise.all([
+        fetch(base+'/rest/v1/menu_items?select=*&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(x=>x.json()),
+        fetch(base+'/rest/v1/restaurant_orders?select=*&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(x=>x.json())
+      ])
+      setItems(Array.isArray(mi)?mi:[]);setOrders(Array.isArray(ord)?ord:[])
+    }catch(e){setError(e.message);setOwner(null)}
+    finally{setBusy(false)}
+  }
+  useEffect(()=>{if(session)load(session)},[])
+  async function login(e){
+    e.preventDefault();setBusy(true);setError('')
+    try{
+      const r=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})})
+      const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||'Sign in failed')
+      const next={access_token:d.access_token,refresh_token:d.refresh_token,user:d.user}
+      localStorage.setItem('milki-owner-session',JSON.stringify(next));setSession(next);await load(next)
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  function logout(){localStorage.removeItem('milki-owner-session');setSession(null);setOwner(null);setItems([]);setOrders([])}
+  function resetForm(){setEditing(null);setName('');setPrice('');setImage('');setPhoto(null);setAvailable(true)}
+  async function saveItem(e){
+    e.preventDefault();setBusy(true);setError('');setMessage('')
+    try{
+      let imageUrl=image
+      if(photo){
+        const ext=(photo.name.split('.').pop()||'jpg').toLowerCase()
+        const path='menu/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext
+        const upload=await fetch(base+'/storage/v1/object/restaurant-menu/'+path,{method:'POST',headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':photo.type,'x-upsert':'true'},body:photo})
+        if(!upload.ok)throw new Error('Photo upload failed')
+        imageUrl=base+'/storage/v1/object/public/restaurant-menu/'+path
+      }
+      const payload={name_en:name.trim(),price:Number(price),image_url:imageUrl||null,is_available:available,updated_at:new Date().toISOString()}
+      if(!payload.name_en||!Number.isFinite(payload.price)||payload.price<=0)throw new Error('Enter a food name and valid price')
+      if(editing)await api('menu_items?id=eq.'+editing,{method:'PATCH',body:JSON.stringify(payload)})
+      else await api('menu_items',{method:'POST',body:JSON.stringify(payload)})
+      setMessage('Menu saved successfully.');resetForm();await load(session)
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  async function deleteItem(id){
+    if(!confirm('Delete this menu item?'))return
+    setBusy(true);try{await api('menu_items?id=eq.'+id,{method:'DELETE'});await load(session);setMessage('Menu item deleted.')}catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  async function changeStatus(id,status){
+    setBusy(true);setError('')
+    try{await api('restaurant_orders?id=eq.'+id,{method:'PATCH',body:JSON.stringify({status,updated_at:new Date().toISOString()})});await load(session)}catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  return <div className="owner-backdrop"><section className="owner-panel">
+    <header className="owner-head"><div><span className="eyebrow">MILKI AI SMART RESTAURANT</span><h2>Owner dashboard</h2></div><button className="owner-close" onClick={onClose}>✕</button></header>
+    {!session?<form className="owner-login" onSubmit={login}><h3>Owner sign in</h3><p>Sign in with your restaurant owner account.</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form>:
+    !owner?<div className="owner-login"><p>{busy?'Loading owner account…':error||'Owner account not connected.'}</p><button className="confirm-button" onClick={logout}>Sign out</button></div>:
+    <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button><button onClick={logout}>Sign out</button></div>
+      {tab==='orders'?<div className="owner-content"><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</div>:
+      <div className="owner-content"><h3>{editing?'Edit menu item':'Add menu item'}</h3><form className="owner-item-form" onSubmit={saveItem}><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Food name (English)"/><input required type="number" min="0.01" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Price in ETB"/><input value={image} onChange={e=>setImage(e.target.value)} placeholder="Image URL (optional)"/><label className="photo-label">Or upload food photo <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label><label><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available</label><button className="confirm-button" disabled={busy}>{busy?'Saving…':editing?'Update food':'Add food'}</button>{editing&&<button type="button" onClick={resetForm}>Cancel edit</button>}</form><div className="owner-menu-list">{items.map(x=><article key={x.id}><div><b>{x.name_en}</b><span>{Number(x.price).toLocaleString()} ETB · {x.is_available?'Available':'Unavailable'}</span></div><button onClick={()=>{setEditing(x.id);setName(x.name_en);setPrice(String(x.price));setImage(x.image_url||'');setAvailable(x.is_available);setPhoto(null)}}>Edit</button><button onClick={()=>deleteItem(x.id)}>Delete</button></article>)}</div></div>}
+    </>}
+    {error&&owner&&<p className="owner-error">{error}</p>}{message&&<p className="order-notice">{message}</p>}
+  </section></div>
 }

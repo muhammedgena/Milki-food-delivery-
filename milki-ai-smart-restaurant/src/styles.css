@@ -48,3 +48,5 @@
 .owner-menu-list article div{flex:1;min-width:120px}
 .owner-error{background:#fff0ed;color:#9d3326;padding:12px;border-radius:10px;font-size:12px}
 @media(max-width:560px){.owner-panel{padding:17px}.owner-item-form{grid-template-columns:1fr}.owner-item-form input:nth-child(3),.owner-item-form .photo-label,.owner-item-form .confirm-button{grid-column:auto}.owner-order{align-items:flex-start;flex-direction:column}}
+
+.owner-switch{border:0;background:transparent;color:#315b46;text-decoration:underline;padding:8px;font:600 12px 'DM Sans',sans-serif;cursor:pointer}

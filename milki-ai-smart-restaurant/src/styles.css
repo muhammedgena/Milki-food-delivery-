@@ -21,3 +21,30 @@
 .suggestion{align-items:center}
 .suggestion button{border:0;border-radius:18px;background:#194c38;color:white;padding:7px 10px;font-size:11px;white-space:nowrap}
 @media(max-width:600px){.order-section{padding:20px 16px;margin-left:0;margin-right:0}.cart-line{grid-template-columns:1fr auto;gap:8px}.cart-line strong{grid-column:1/-1;text-align:right}.order-fields{grid-template-columns:1fr}}
+.owner-link{border:0;border-radius:22px;padding:9px 15px;background:#194c38;color:#fff;font:700 12px 'DM Sans',sans-serif;margin-right:12px;cursor:pointer}
+.owner-backdrop{position:fixed;inset:0;z-index:20;background:#10251dcc;display:grid;place-items:center;padding:18px}
+.owner-panel{width:min(760px,100%);max-height:92vh;overflow:auto;background:#fbfcf8;border-radius:22px;padding:24px;box-shadow:0 24px 80px #0005}
+.owner-head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e6eae1;padding-bottom:16px}
+.owner-head h2{font:700 28px 'Playfair Display',serif;color:#173d2d;margin:5px 0}
+.owner-close{border:0;background:#edf1e9;border-radius:50%;width:36px;height:36px;font-size:18px}
+.owner-login{max-width:420px;margin:28px auto;display:flex;flex-direction:column;gap:12px}
+.owner-login h3,.owner-content h3{font:700 22px 'Playfair Display',serif;color:#173d2d;margin:8px 0}
+.owner-login p,.owner-content p{font-size:13px;color:#748078}
+.owner-login input,.owner-item-form input:not([type=checkbox]),.owner-item-form textarea{border:1px solid #dfe6dc;background:white;border-radius:11px;padding:12px;font:inherit;font-size:13px;width:100%}
+.owner-tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.owner-tabs button,.owner-order select,.owner-menu-list button{border:1px solid #dfe6dc;border-radius:18px;background:white;padding:9px 13px;color:#31503f;font-size:12px}
+.owner-tabs button.active{background:#194c38;color:white}
+.owner-content{padding:4px 0}
+.owner-order,.owner-menu-list article{display:flex;justify-content:space-between;align-items:center;gap:12px;background:white;border:1px solid #e9ece4;border-radius:13px;padding:13px;margin:9px 0}
+.owner-order div,.owner-menu-list article div{display:flex;flex-direction:column;gap:4px}
+.owner-order span,.owner-menu-list span,.owner-order small{font-size:11px;color:#7b887f}
+.owner-item-form{display:grid;grid-template-columns:1fr 1fr;gap:10px;background:white;padding:14px;border:1px solid #e9ece4;border-radius:15px}
+.owner-item-form input:nth-child(3),.owner-item-form .photo-label,.owner-item-form .confirm-button{grid-column:1/-1}
+.photo-label{font-size:12px;color:#65766b;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.owner-item-form label input[type=checkbox]{width:auto}
+.owner-item-form>button:not(.confirm-button){border:1px solid #dfe6dc;border-radius:18px;background:#fff;padding:10px}
+.owner-menu-list{margin-top:18px}
+.owner-menu-list article{flex-wrap:wrap}
+.owner-menu-list article div{flex:1;min-width:120px}
+.owner-error{background:#fff0ed;color:#9d3326;padding:12px;border-radius:10px;font-size:12px}
+@media(max-width:560px){.owner-panel{padding:17px}.owner-item-form{grid-template-columns:1fr}.owner-item-form input:nth-child(3),.owner-item-form .photo-label,.owner-item-form .confirm-button{grid-column:auto}.owner-order{align-items:flex-start;flex-direction:column}}

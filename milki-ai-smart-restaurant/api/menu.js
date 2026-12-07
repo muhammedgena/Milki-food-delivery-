@@ -14,7 +14,7 @@ export default async function handler(req,res){
   try{
     const headers={apikey:key,Authorization:'Bearer '+key}
     const settingsUrl=new URL('/rest/v1/restaurant_settings',base)
-    settingsUrl.searchParams.set('select','id,restaurant_name,slogan,currency,slug')
+    settingsUrl.searchParams.set('select','id,restaurant_name,slogan,currency,slug,business_type')
     settingsUrl.searchParams.set('slug','eq.'+slug)
     settingsUrl.searchParams.set('limit','1')
     const settingsRes=await fetch(settingsUrl,{headers})

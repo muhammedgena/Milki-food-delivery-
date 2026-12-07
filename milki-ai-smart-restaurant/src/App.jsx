@@ -73,7 +73,8 @@ export default function App() {
 }
 
 function OwnerPanel({onClose}){
-  const [email,setEmail]=useState('')
+  const [email,setEmail]=useState('mohammedgena@gmail.com')
+  const [signup,setSignup]=useState(false)
   const [password,setPassword]=useState('')
   const [session,setSession]=useState(()=>{try{return JSON.parse(localStorage.getItem('milki-owner-session')||'null')}catch{return null}})
   const [owner,setOwner]=useState(null)
@@ -103,7 +104,7 @@ function OwnerPanel({onClose}){
       const r=await fetch(base+'/rest/v1/restaurant_settings?select=*&limit=1',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}})
       const s=await r.json();if(!r.ok)throw new Error('Could not load restaurant settings')
       const settings=s[0]
-      if(!settings||settings.owner_id!==tokenSession.user.id)throw new Error('This account is not assigned as the restaurant owner yet. Ask the administrator to connect your account.')
+      if(!settings||String(settings.owner_email||'').toLowerCase()!==String(tokenSession.user.email||'').toLowerCase())throw new Error('This email is not assigned as the restaurant owner.')
       setOwner(settings)
       const [mi,ord]=await Promise.all([
         fetch(base+'/rest/v1/menu_items?select=*&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(x=>x.json()),
@@ -115,10 +116,12 @@ function OwnerPanel({onClose}){
   }
   useEffect(()=>{if(session)load(session)},[])
   async function login(e){
-    e.preventDefault();setBusy(true);setError('')
+    e.preventDefault();setBusy(true);setError('');setMessage('')
     try{
-      const r=await fetch(base+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})})
-      const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||'Sign in failed')
+      const endpoint=signup?'/auth/v1/signup':'/auth/v1/token?grant_type=password'
+      const r=await fetch(base+endpoint,{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email,password})})
+      const d=await r.json();if(!r.ok)throw new Error(d.msg||d.message||(signup?'Account registration failed':'Sign in failed'))
+      if(signup&&!d.access_token){setMessage('Registration received. Check your email to verify your account, then sign in here.');setSignup(false);return}
       const next={access_token:d.access_token,refresh_token:d.refresh_token,user:d.user}
       localStorage.setItem('milki-owner-session',JSON.stringify(next));setSession(next);await load(next)
     }catch(e){setError(e.message)}finally{setBusy(false)}
@@ -153,7 +156,7 @@ function OwnerPanel({onClose}){
   }
   return <div className="owner-backdrop"><section className="owner-panel">
     <header className="owner-head"><div><span className="eyebrow">MILKI AI SMART RESTAURANT</span><h2>Owner dashboard</h2></div><button className="owner-close" onClick={onClose}>✕</button></header>
-    {!session?<form className="owner-login" onSubmit={login}><h3>Owner sign in</h3><p>Sign in with your restaurant owner account.</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?'Signing in…':'Sign in'}</button></form>:
+    {!session?<form className="owner-login" onSubmit={login}><h3>{signup?'Create owner account':'Owner sign in'}</h3><p>{signup?'Register with the restaurant owner email address.':'Sign in with your restaurant owner account.'}</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create account':'Sign in')}</button><button type="button" className="owner-switch" onClick={()=>setSignup(!signup)}>{signup?'Already registered? Sign in':'New owner? Create account'}</button></form>:
     !owner?<div className="owner-login"><p>{busy?'Loading owner account…':error||'Owner account not connected.'}</p><button className="confirm-button" onClick={logout}>Sign out</button></div>:
     <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button><button onClick={logout}>Sign out</button></div>
       {tab==='orders'?<div className="owner-content"><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</div>:

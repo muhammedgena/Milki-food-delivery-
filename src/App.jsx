@@ -735,6 +735,23 @@ export default function App() {
     item => item.vendor_id === vendorDbId
   )
 
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const todayOrders = vendorOrders.filter(order =>
+    new Date(order.created_at).toLocaleDateString('en-CA') === todayKey
+  );
+  const todayOrderValue = todayOrders.reduce(
+    (sum, order) => sum + Number(order.subtotal || 0), 0
+  );
+  const bestSellingItems = vendorOrders.reduce((totals, order) => {
+    (order.order_items || []).forEach(item => {
+      const name = item.item_name || 'Nyaata';
+      totals[name] = (totals[name] || 0) + Number(item.quantity || 0);
+    });
+    return totals;
+  }, {});
+  const bestSellingFood = Object.entries(bestSellingItems)
+    .sort((a, b) => b[1] - a[1])[0] || null;
+
   const filteredItems = items.filter(item => {
     const matchesSearch =
       `${item.food} ${item.vendor} ${item.category}`
@@ -845,6 +862,14 @@ export default function App() {
             )}
 
             <section className="vendor-orders">
+              <h3>📊 Gabaasa Daldalaa</h3>
+              <div className="cart-item" style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(145px,1fr))',gap:12}}>
+                <div><small>Ajaja har'aa</small><h3>{todayOrders.length}</h3></div>
+                <div><small>Gatii ajaja har'aa</small><h3>{todayOrderValue.toFixed(2)} ETB</h3></div>
+                <div><small>Ajaja waliigalaa</small><h3>{vendorOrders.length}</h3></div>
+                <div><small>Nyaata baay'inaan gurgurame</small><h3>{bestSellingFood ? bestSellingFood[0] : '—'}</h3><small>{bestSellingFood ? bestSellingFood[1] + ' gurgurame' : 'Ajajni hin jiru'}</small></div>
+              </div>
+              <p><small>Gatiin kun waliigala ajajoota galmaa'anii agarsiisa; kaffaltii fudhatame jechuu miti.</small></p>
               <h3>📦 Ajajoota Maamiltootaa ({vendorOrders.length})</h3>
               <button type="button" className="primary-button"
                 onClick={loadVendorOrders} disabled={ordersLoading || !vendorDbId || vendorStatus !== 'Raggaasifame'}>

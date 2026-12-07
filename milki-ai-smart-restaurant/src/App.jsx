@@ -88,6 +88,13 @@ function OwnerPanel({onClose}){
   const [creating,setCreating]=useState(false)
   const [items,setItems]=useState([])
   const [orders,setOrders]=useState([])
+  const [rooms,setRooms]=useState([])
+  const [bookings,setBookings]=useState([])
+  const [roomName,setRoomName]=useState('')
+  const [roomType,setRoomType]=useState('Standard')
+  const [roomRate,setRoomRate]=useState('')
+  const [roomCapacity,setRoomCapacity]=useState('2')
+  const [roomDescription,setRoomDescription]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [message,setMessage]=useState('')
@@ -119,11 +126,13 @@ function OwnerPanel({onClose}){
       const selected=mine.find(x=>x.id===preferredId)||mine.find(x=>x.id===owner?.id)||mine[0]
       setOwner(selected)
       const filter='restaurant_id=eq.'+encodeURIComponent(selected.id)
-      const [mi,ord]=await Promise.all([
+      const [mi,ord,roomData,bookingData]=await Promise.all([
         fetch(base+'/rest/v1/menu_items?select=*&'+filter+'&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load menu');return d}),
-        fetch(base+'/rest/v1/restaurant_orders?select=*&'+filter+'&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load orders');return d})
+        fetch(base+'/rest/v1/restaurant_orders?select=*&'+filter+'&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load orders');return d}),
+        ['hotel','pension'].includes(selected.business_type)?fetch(base+'/rest/v1/hotel_rooms?select=*&'+filter+'&order=created_at.desc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load rooms');return d}):Promise.resolve([]),
+        ['hotel','pension'].includes(selected.business_type)?fetch(base+'/rest/v1/hotel_bookings?select=*&'+filter+'&order=created_at.desc&limit=100',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}}).then(async x=>{const d=await x.json();if(!x.ok)throw new Error('Could not load bookings');return d}):Promise.resolve([])
       ])
-      setItems(Array.isArray(mi)?mi:[]);setOrders(Array.isArray(ord)?ord:[])
+      setItems(Array.isArray(mi)?mi:[]);setOrders(Array.isArray(ord)?ord:[]);setRooms(Array.isArray(roomData)?roomData:[]);setBookings(Array.isArray(bookingData)?bookingData:[])
     }catch(e){setError(e.message);setOwner(null);setItems([]);setOrders([])}
     finally{setBusy(false)}
   }
@@ -153,7 +162,23 @@ function OwnerPanel({onClose}){
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
 
-  function logout(){localStorage.removeItem('milki-owner-session');setSession(null);setOwner(null);setRestaurants([]);setItems([]);setOrders([])}
+  function logout(){localStorage.removeItem('milki-owner-session');setSession(null);setOwner(null);setRestaurants([]);setItems([]);setOrders([]);setRooms([]);setBookings([])}
+  async function saveRoom(e){
+    e.preventDefault();if(!owner)return
+    setBusy(true);setError('');setMessage('')
+    try{
+      const payload={restaurant_id:owner.id,room_name:roomName.trim(),room_type:roomType,nightly_rate:Number(roomRate),capacity:Number(roomCapacity),description:roomDescription.trim()||null,updated_at:new Date().toISOString()}
+      if(!payload.room_name||!Number.isFinite(payload.nightly_rate)||payload.nightly_rate<0||!Number.isInteger(payload.capacity)||payload.capacity<1)throw new Error('Enter a room name, valid nightly rate and capacity')
+      await api('hotel_rooms',{method:'POST',body:JSON.stringify(payload)})
+      setRoomName('');setRoomRate('');setRoomCapacity('2');setRoomDescription('');setRoomType('Standard')
+      setMessage('Room saved successfully.');await load(session,owner.id)
+    }catch(e){setError(e.message)}finally{setBusy(false)}
+  }
+  async function changeBookingStatus(id,status){
+    setBusy(true);setError('')
+    try{await api('hotel_bookings?id=eq.'+id+'&restaurant_id=eq.'+owner.id,{method:'PATCH',body:JSON.stringify({status,updated_at:new Date().toISOString()})});await load(session,owner.id);setMessage('Booking status updated.')}
+    catch(e){setError(e.message)}finally{setBusy(false)}
+  }
   function resetForm(){setEditing(null);setName('');setPrice('');setImage('');setPhoto(null);setAvailable(true)}
   async function saveItem(e){
     e.preventDefault();if(!owner)return
@@ -188,12 +213,12 @@ function OwnerPanel({onClose}){
     <header className="owner-head"><div><span className="eyebrow">MILKI FOOD HUB</span><h2>Owner dashboard</h2></div><button className="owner-close" onClick={onClose}>✕</button></header>
     {!session?<form className="owner-login" onSubmit={login}><h3>{signup?'Create owner account':'Owner sign in'}</h3><p>{signup?'Register with your restaurant owner email address.':'Sign in with your restaurant owner account.'}</p><input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="Email address"/><input type="password" required value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password"/><button className="confirm-button" disabled={busy}>{busy?(signup?'Creating account…':'Signing in…'):(signup?'Create account':'Sign in')}</button><button type="button" className="owner-switch" onClick={()=>setSignup(!signup)}>{signup?'Already registered? Sign in':'New owner? Create account'}</button></form>:
     !owner?<div className="owner-content"><h3>Register your business</h3><p>Choose your business type to create its own menu, orders and public link.</p><form className="owner-item-form" onSubmit={createRestaurant}><input required value={restaurantName} onChange={e=>setRestaurantName(e.target.value)} placeholder="Business name"/><select required value={businessType} onChange={e=>setBusinessType(e.target.value)}><option value="restaurant">Restaurant</option><option value="hotel">Hotel</option><option value="pension">Penisiyon / Guesthouse</option><option value="cafe">Café</option><option value="cafeteria">Cafeteria</option><option value="food_drink_shop">Food &amp; Drinks Shop</option><option value="other">Other</option></select><input value={restaurantSlug} onChange={e=>setRestaurantSlug(e.target.value)} placeholder="Website name (optional)"/><input value={restaurantPhone} onChange={e=>setRestaurantPhone(e.target.value)} placeholder="Phone (optional)"/><input value={restaurantAddress} onChange={e=>setRestaurantAddress(e.target.value)} placeholder="Address (optional)"/><button className="confirm-button" disabled={busy}>{busy?'Registering…':'Register business'}</button></form><button className="owner-switch" onClick={logout}>Sign out</button></div>:
-    <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button><button onClick={()=>setCreating(!creating)}>+ Restaurant</button><button onClick={logout}>Sign out</button></div>
+    <><div className="owner-tabs"><button onClick={()=>setTab('orders')} className={tab==='orders'?'active':''}>Orders ({orders.length})</button><button onClick={()=>setTab('menu')} className={tab==='menu'?'active':''}>Menu ({items.length})</button>{['hotel','pension'].includes(owner.business_type)&&<><button onClick={()=>setTab('rooms')} className={tab==='rooms'?'active':''}>Rooms ({rooms.length})</button><button onClick={()=>setTab('bookings')} className={tab==='bookings'?'active':''}>Bookings ({bookings.length})</button></>}<button onClick={()=>setCreating(!creating)}>+ Restaurant</button><button onClick={logout}>Sign out</button></div>
       <div className="owner-content">
         <label>My restaurants <select value={owner.id} onChange={e=>load(session,e.target.value)}>{restaurants.map(r=><option key={r.id} value={r.id}>{r.restaurant_name}</option>)}</select></label>
         <p>Public menu link: <a href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</a></p>
         {creating&&<form className="owner-item-form" onSubmit={createRestaurant}><h3>Add another business</h3><select required value={businessType} onChange={e=>setBusinessType(e.target.value)}><option value="restaurant">Restaurant</option><option value="hotel">Hotel</option><option value="pension">Penisiyon / Guesthouse</option><option value="cafe">Café</option><option value="cafeteria">Cafeteria</option><option value="food_drink_shop">Food &amp; Drinks Shop</option><option value="other">Other</option></select><input required value={restaurantName} onChange={e=>setRestaurantName(e.target.value)} placeholder="Restaurant name"/><input value={restaurantSlug} onChange={e=>setRestaurantSlug(e.target.value)} placeholder="Website name (optional)"/><input value={restaurantPhone} onChange={e=>setRestaurantPhone(e.target.value)} placeholder="Phone (optional)"/><input value={restaurantAddress} onChange={e=>setRestaurantAddress(e.target.value)} placeholder="Address (optional)"/><button className="confirm-button" disabled={busy}>{busy?'Registering…':'Register business'}</button></form>}
-        {tab==='orders'?<><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</>:
+        {tab==='rooms'?<><h3>Room management</h3><form className="owner-item-form" onSubmit={saveRoom}><input required value={roomName} onChange={e=>setRoomName(e.target.value)} placeholder="Room name or number"/><select value={roomType} onChange={e=>setRoomType(e.target.value)}><option>Standard</option><option>Single</option><option>Double</option><option>Twin</option><option>Deluxe</option><option>Suite</option><option>Family</option></select><input required type="number" min="0" step="0.01" value={roomRate} onChange={e=>setRoomRate(e.target.value)} placeholder="Nightly rate (ETB)"/><input required type="number" min="1" max="30" value={roomCapacity} onChange={e=>setRoomCapacity(e.target.value)} placeholder="Guest capacity"/><input value={roomDescription} onChange={e=>setRoomDescription(e.target.value)} placeholder="Room description (optional)"/><button className="confirm-button" disabled={busy}>{busy?'Saving…':'Add room'}</button></form><div className="owner-menu-list">{rooms.map(room=><article key={room.id}><div><b>{room.room_name} · {room.room_type}</b><span>{Number(room.nightly_rate).toLocaleString()} ETB / night · Capacity {room.capacity}</span></div><span>{room.is_active?'Active':'Inactive'}</span></article>)}</div></>:tab==='bookings'?<><h3>Room bookings</h3>{bookings.length===0?<p>No bookings yet.</p>:bookings.map(b=><article className="owner-order" key={b.id}><div><b>{b.guest_name} · {b.guest_phone}</b><span>{b.check_in} → {b.check_out} · {b.guests} guest(s)</span><small>{b.notes||''}</small></div><select value={b.status} onChange={e=>changeBookingStatus(b.id,e.target.value)}><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="checked_in">Checked in</option><option value="checked_out">Checked out</option><option value="cancelled">Cancelled</option></select></article>)}</>:tab==='orders'?<><h3>Recent orders</h3>{orders.length===0?<p>No orders yet.</p>:orders.map(o=><article className="owner-order" key={o.id}><div><b>Order #{o.order_number}</b><span>{o.customer_name||'Guest'} · {Number(o.total_amount).toLocaleString()} ETB</span><small>{new Date(o.created_at).toLocaleString()}</small></div><select value={o.status} onChange={e=>changeStatus(o.id,e.target.value)}><option value="new">New</option><option value="preparing">Preparing</option><option value="ready">Ready</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></article>)}</>:
         <><h3>{editing?'Edit menu item':'Add menu item'}</h3><form className="owner-item-form" onSubmit={saveItem}><input required value={name} onChange={e=>setName(e.target.value)} placeholder="Food name (English)"/><input required type="number" min="0.01" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="Price in ETB"/><input value={image} onChange={e=>setImage(e.target.value)} placeholder="Image URL (optional)"/><label className="photo-label">Or upload food photo <input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/></label><label><input type="checkbox" checked={available} onChange={e=>setAvailable(e.target.checked)}/> Available</label><button className="confirm-button" disabled={busy}>{busy?'Saving…':editing?'Update food':'Add food'}</button>{editing&&<button type="button" onClick={resetForm}>Cancel edit</button>}</form><div className="owner-menu-list">{items.map(x=><article key={x.id}><div><b>{x.name_en}</b><span>{Number(x.price).toLocaleString()} ETB · {x.is_available?'Available':'Unavailable'}</span></div><button onClick={()=>{setEditing(x.id);setName(x.name_en);setPrice(String(x.price));setImage(x.image_url||'');setAvailable(x.is_available);setPhoto(null)}}>Edit</button><button onClick={()=>deleteItem(x.id)}>Delete</button></article>)}</div></>}
       </div>
     </>}

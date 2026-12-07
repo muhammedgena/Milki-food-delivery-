@@ -110,10 +110,9 @@ function OwnerPanel({onClose}){
   async function load(tokenSession,preferredId=null){
     setBusy(true);setError('')
     try{
-      const r=await fetch(base+'/rest/v1/restaurant_settings?select=*&order=created_at.asc',{headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token}})
-      const all=await r.json()
-      if(!r.ok)throw new Error('Could not load restaurant accounts')
-      const mine=(Array.isArray(all)?all:[]).filter(x=>x.owner_id===tokenSession.user.id||String(x.owner_email||'').toLowerCase()===String(tokenSession.user.email||'').toLowerCase())
+      const r=await fetch(base+'/rest/v1/rpc/get_my_restaurants',{method:'POST',headers:{apikey:key,Authorization:'Bearer '+tokenSession.access_token,'Content-Type':'application/json'},body:'{}'})
+      const mine=await r.json()
+      if(!r.ok)throw new Error('Could not load your restaurant accounts')
       setRestaurants(mine)
       if(!mine.length){setOwner(null);setItems([]);setOrders([]);return}
       const selected=mine.find(x=>x.id===preferredId)||mine.find(x=>x.id===owner?.id)||mine[0]

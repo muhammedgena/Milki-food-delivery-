@@ -102,3 +102,21 @@ The following call sites were rechecked before changing application code:
 - Delivery orders remain blocked until the additive delivery schema and transactional RPC are reviewed and applied in a separate, explicitly scoped database migration.
 - Hotel room image upload must not write image_url until the active table/storage design is settled.
 - No application source was changed in this inspection pass. No SQL was executed and no deployment was made.
+
+
+## Business registration + Admin approval: next migration draft
+
+Read-only verification on the active Supabase project found:
+
+- restaurant_settings currently has no city or approval_status columns.
+- It contains 10 rows: 9 with an owner_id and 1 unowned seed row. Existing approval history cannot be inferred because no approval column exists.
+- The seven supported business_type values are already constrained in the table.
+- register_restaurant currently has both four- and five-argument overloads, and routine privileges show PUBLIC/anon EXECUTE on the older registration overloads. The function body checks auth.uid() and verified email, but anonymous execution should still be explicitly revoked.
+- get_my_restaurants() returns business identity fields but not city, approval status, or created_at.
+- restaurant_settings has a SELECT policy with qual=true, but current table grants did not show SELECT for anon/authenticated. It does show broad INSERT/UPDATE/DELETE table grants to anon/authenticated; RLS currently has no matching insert/delete policies. Review and narrow those grants separately, without granting public table reads.
+
+A draft migration was added at supabase/migrations/DRAFT_business_registration_admin_approval.sql. It proposes city + approval_status, pending-by-default registration, authenticated-only registration, and admin-only listing/status RPCs with a server-side app_metadata role check. It deliberately does not automatically approve existing owner records because the database has no reliable historic approval state.
+
+The migration is a REVIEW DRAFT only. It has not been applied. Before running it, verify the admin claim provisioning process, dependent objects on get_my_restaurants(), function overload resolution, owner isolation, and all seven business types in a disposable Preview database. Public discovery must use a separate narrow view/RPC filtered to approved businesses; do not grant broad SELECT on restaurant_settings.
+
+Latest draft commit: d38666d63dcc9d75e1f921a0c65920b23c10ab1e.

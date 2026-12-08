@@ -802,6 +802,11 @@ export default function App() {
       {showAdmin && user?.app_metadata?.role === 'admin' && (
         <section className="vendor-panel owner-dashboard-panel">
           <h2>👑 Owner Dashboard — MILKI FOOD HUB</h2>
+          <div className="owner-auth-controls">
+            <Suspense fallback={<p>Fuula seensaa fe'aa jira...</p>}>
+              <AuthPanel user={user} onAuthChange={setUser} language={language} />
+            </Suspense>
+          </div>
           <h3>Galmee daldaltootaa ({adminVendors.length})</h3>
           <button type="button" onClick={loadAdminVendors}>
             Haaromsi

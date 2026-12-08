@@ -20,11 +20,11 @@ def releaseSigningReady = [
 ].every { it != null && !it.toString().isEmpty() }
 
 android {
-    namespace = "com.milki.fooddelivery"
+    namespace = "com.milki.foodhub"
     compileSdk = rootProject.ext.compileSdkVersion
 
     defaultConfig {
-        applicationId "com.milki.fooddelivery"
+        applicationId "com.milki.foodhub"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

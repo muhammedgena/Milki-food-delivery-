@@ -36,7 +36,7 @@ Important verified columns:
 - `menu_items`: `id, name_en/name_om/name_am, description_en/description_om/description_am, price, is_available, restaurant_id, track_stock, stock_quantity, unit_label`.
 - `restaurant_orders`: `id, order_number, customer_name, table_id, order_type, status, payment_method, payment_status, notes, total_amount, restaurant_id`.
 - `restaurant_order_items`: `order_id, menu_item_id, item_name, quantity, unit_price, line_total`.
-- `hotel_rooms`: `restaurant_id, room_name, room_type, description, nightly_rate, capacity, is_active`.
+- `hotel_rooms`: `restaurant_id, room_name, room_type, description, nightly_rate, capacity, is_active`. The active table does **not** currently have `image_url`, although the legacy room UI requires it.
 - `hotel_bookings`: `restaurant_id, room_id, guest_name, guest_phone, guest_email, check_in, check_out, guests, status, notes`.
 
 The database also has `register_restaurant(..., p_business_type)`, `get_my_restaurants()`, and restaurant-order RPCs. RLS is enabled on all eight public tables.
@@ -48,6 +48,9 @@ The database also has `register_restaurant(..., p_business_type)`, `get_my_resta
 4. Hotel room component expects `vendor_id/nightly_price/image_url/available`, while active DB uses `restaurant_id/nightly_rate/is_active`.
 5. Hotel booking component expects `room_bookings`; active DB uses `hotel_bookings` with different field names and booking RPC contract.
 6. App's vendor admin approval flow expects a `vendors.status` field and `app_metadata.role = admin`; the active restaurant registration function currently inserts directly into `restaurant_settings` and does not itself implement this vendor approval workflow.
+7. Legacy hotel room UI also expects `image_url`, but the active `hotel_rooms` table has no such column.
+8. The active `restaurant_settings` table has a public SELECT policy with `qual = true`; because it contains `owner_id` and `owner_email`, the public policy may expose owner identity/contact metadata to anonymous clients. This needs a safer public directory view or restricted read policy before release.
+9. Active RLS currently permits anonymous booking INSERT into `hotel_bookings`, while owners can read/update their own bookings. The guest-facing booking workflow needs a controlled confirmation/tracking design; do not expose guest records through a public SELECT policy.
 
 ## Implementation decision required before database writes
 Do not create compatibility tables or alter active tables until the final data model is chosen. Preferred direction is to make the app consistently use `restaurant_settings` as the business identity and the active restaurant/hospitality tables as canonical storage. Preserve approval/security semantics explicitly, and implement delivery ordering separately from dine-in restaurant ordering.

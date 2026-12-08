@@ -186,7 +186,7 @@ export default function HotelBooking({ language = 'om' }) {
           <p>Akkaataa kaffaltii: <strong>{result.payment_policy === 'deposit' ? 'Kaffaltii dursaa' : 'Kaffaltii guutuu'}</strong></p>
           <p>Amma kaffalamu: <strong>{Number(result.amount_due_now).toLocaleString()} ETB</strong></p>
           <p>Haala kaffaltii: Kaffaltiin hanga mirkanaa’utti hin kaffalamne.</p>
-          <p className="hotel-warning">Lakkoofsa booking kana kuufadhu. Kaffaltii Telebirr/Bank amma hin raawwatamin; Hotel ykn Penisiyooniin mirkaneessa siif kenna.</p>
+          <p className="hotel-warning">Lakkoofsa booking kana kuufadhu. Kaffaltii Telebirr/Bank amma hin raawwatamin; Hoteliin mirkaneessa siif kenna.</p>
         </div>
       )}
 

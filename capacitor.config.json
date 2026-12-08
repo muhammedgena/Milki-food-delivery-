@@ -1,5 +1,9 @@
 {
   "appId": "com.milki.foodhub",
   "appName": "MILKI FOOD HUB",
-  "webDir": "dist"
+  "webDir": "dist",
+  "server": {
+    "url": "https://milki-ai-smart-restaurant.vercel.app",
+    "cleartext": false
+  }
 }

@@ -9,9 +9,19 @@ alter table public.restaurant_settings
   add column if not exists city text,
   add column if not exists approval_status text not null default 'pending';
 
-alter table public.restaurant_settings
-  add constraint restaurant_settings_approval_status_check
-  check (approval_status in ('pending','approved','rejected'));
+do $migration$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conrelid = 'public.restaurant_settings'::regclass
+      and conname = 'restaurant_settings_approval_status_check'
+  ) then
+    alter table public.restaurant_settings
+      add constraint restaurant_settings_approval_status_check
+      check (approval_status in ('pending','approved','rejected'));
+  end if;
+end;
+$migration$;
 
 -- Existing owner records have no historical approval field, so this migration
 -- conservatively leaves them pending for an explicit Admin review.
@@ -147,8 +157,8 @@ $function$;
 
 -- Restrict registration to signed-in users; old overloads are explicitly
 -- revoked below. Exact signatures are listed to avoid granting anon access.
-revoke all on function public.register_restaurant(text,text,text,text) from public, anon;
-revoke all on function public.register_restaurant(text,text,text,text,text) from public, anon;
+revoke all on function public.register_restaurant(text,text,text,text) from public, anon, authenticated;
+revoke all on function public.register_restaurant(text,text,text,text,text) from public, anon, authenticated;
 revoke all on function public.register_restaurant(text,text,text,text,text,text) from public, anon;
 grant execute on function public.register_restaurant(text,text,text,text,text,text) to authenticated;
 

@@ -70,6 +70,7 @@ jobs:
             cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
           done
           file android/app/src/main/res/mipmap-*/ic_launcher.png
+          echo "Density-specific launcher icons generated; adaptive XML icon overrides are intentionally not used."
 
       - name: Prepare release signing key
         id: signing

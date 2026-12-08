@@ -32,7 +32,7 @@ export default function HotelBooking({ language = 'om' }) {
       const { data: hotels, error: hotelError } = await supabase
         .from('vendors')
         .select('id,business_name,city,address')
-        .in('vendor_type', ['Hotel', 'Penisiyon'])
+        .eq('vendor_type', 'Hotel')
         .eq('status', 'approved')
 
       if (hotelError) throw hotelError
@@ -63,7 +63,7 @@ export default function HotelBooking({ language = 'om' }) {
     } catch (err) {
       if (!isActive()) return
       console.error('Hotel room loading failed:', err)
-      setError('Kutaa Hotelii / Penisiyonii fe’uun hin milkoofne. Maaloo irra deebi’i.')
+      setError('Kutaa Hotelii fe’uun hin milkoofne. Maaloo irra deebi’i.')
       setRooms([])
     } finally {
       if (isActive()) setLoading(false)
@@ -168,9 +168,9 @@ export default function HotelBooking({ language = 'om' }) {
     <Translate language={language}>
     <section className="hotel-booking">
       <div className="hotel-heading">
-        <span className="eyebrow">MILKI HOTEL & PENISIYON CONNECT</span>
-        <h2>🏨 Kutaa Hotelii / Penisiyonii Qabadhu</h2>
-        <p>Hotel ykn Penisiyon filadhu; guyyaa turtii kee galchi; booking kee ergi.</p>
+        <span className="eyebrow">MILKI HOTEL BOOKING</span>
+        <h2>🏨 Kutaa Hotelii Qabadhu</h2>
+        <p>Hotel filadhu; guyyaa turtii kee galchi; booking kee ergi.</p>
       </div>
 
       {error && <p className="hotel-error">{error}</p>}
@@ -190,9 +190,9 @@ export default function HotelBooking({ language = 'om' }) {
         </div>
       )}
 
-      {loading ? <p>Hotelii fi Penisiyonii, akkasumas kutaa isaanii barbaadaa jira...</p> :
+      {loading ? <p>Kutaa Hotelii barbaadaa jira...</p> :
         rooms.length === 0 ? (
-          <p className="empty-menu">Ammaaf kutaan Hotel ykn Penisiyon raggaasifame hin jiru.</p>
+          <p className="empty-menu">Ammaaf kutaan Hotel raggaasifame hin jiru.</p>
         ) : (
           <div className="hotel-grid">
             {rooms.map(room => (

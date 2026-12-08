@@ -57,6 +57,20 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
+      - name: Generate launcher PNG icons
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          SVG="android/icon-assets/milki-food-hub-icon.svg"
+          declare -A DENSITIES=( [mdpi]=48 [hdpi]=72 [xhdpi]=96 [xxhdpi]=144 [xxxhdpi]=192 )
+          for density in "${!DENSITIES[@]}"; do
+            size="${DENSITIES[$density]}"
+            mkdir -p "android/app/src/main/res/mipmap-$density"
+            rsvg-convert --width "$size" --height "$size" "$SVG" > "android/app/src/main/res/mipmap-$density/ic_launcher.png"
+            cp "android/app/src/main/res/mipmap-$density/ic_launcher.png" "android/app/src/main/res/mipmap-$density/ic_launcher_round.png"
+          done
+          file android/app/src/main/res/mipmap-*/ic_launcher.png
+
       - name: Prepare release signing key
         id: signing
         shell: bash

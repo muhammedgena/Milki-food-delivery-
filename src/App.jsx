@@ -866,7 +866,7 @@ export default function App() {
               </Suspense>
             </section>
 
-            {vendorType?.toLowerCase() === 'hotel' && vendorDbId && vendorStatus === 'Raggaasifame' && (
+            {['hotel', 'penisiyon'].includes(vendorType?.toLowerCase()) && vendorDbId && vendorStatus === 'Raggaasifame' && (
               <>
                 <Suspense fallback={<p>Fuula kutaa hoteelaa fe’aa jira...</p>}><HotelRoomManagement vendorId={vendorDbId} language={language} />
                 <HotelBookingManagement vendorId={vendorDbId} language={language} /></Suspense>
@@ -961,6 +961,7 @@ export default function App() {
               <label>Gosa daldalaa</label>
               <select value={newVendorType} onChange={e => setNewVendorType(e.target.value)}>
                 <option value="Hotel">Hotel</option>
+                <option value="Penisiyon">Penisiyon</option>
                 <option value="Restaurant">Restaurant</option>
                 <option value="Café">Café</option>
                 <option value="Bakery">Bakery</option>

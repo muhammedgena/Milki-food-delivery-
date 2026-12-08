@@ -854,6 +854,13 @@ export default function App() {
             <h2>🏪 Dashboard Daldalaa</h2>
             <p>Nyaata kee galmeessi; gatii isaa ati murteessi.</p>
 
+            <section className="owner-dashboard-account">
+              <h3>🔐 Account Abbaa Daldalaa</h3>
+              <Suspense fallback={<p>Fuula seensaa fe'aa jira...</p>}>
+                <AuthPanel user={user} onAuthChange={setUser} language={language} />
+              </Suspense>
+            </section>
+
             {vendorType?.toLowerCase() === 'hotel' && vendorDbId && vendorStatus === 'Raggaasifame' && (
               <>
                 <Suspense fallback={<p>Fuula kutaa hoteelaa fe’aa jira...</p>}><HotelRoomManagement vendorId={vendorDbId} language={language} />

@@ -5,6 +5,21 @@
 
 begin;
 
+-- Fail closed: do not apply an Admin-gated workflow until at least one
+-- authenticated account has a server-managed app_metadata.role = 'admin'.
+do $preflight$
+begin
+  if not exists (
+    select 1
+    from auth.users u
+    where coalesce(u.raw_app_meta_data ->> 'role', '') = 'admin'
+  ) then
+    raise exception
+      'Preflight failed: no Admin account has app_metadata.role=admin. Configure the intended Admin through a trusted Supabase Auth Admin API/dashboard process, then rerun this migration.';
+  end if;
+end;
+$preflight$;
+
 alter table public.restaurant_settings
   add column if not exists city text,
   add column if not exists approval_status text not null default 'pending';

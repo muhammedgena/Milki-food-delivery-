@@ -46,6 +46,15 @@ If delivery is a required product feature, introduce separate delivery tables:
 - Customer tracking RPC must return a limited status summary after validating the token; never expose all orders publicly.
 - Owner order reads/status updates must be restricted to their restaurant_id and allowed status transitions.
 
+## Existing SECURITY DEFINER audit findings (confirmed 2026-12-08)
+Supabase security advisors reported:
+- `register_restaurant(..., p_business_type)` is executable by anon and authenticated. Its body checks `auth.uid()`, verified email, input length, slug format, and allowed business types, so anonymous execution currently raises an exception; still restrict EXECUTE to authenticated for least privilege.
+- `get_my_restaurants()` is executable by authenticated and checks `auth.uid()`, then returns only rows owned by that user (owner_id or matching JWT email). Keep its narrow return list; consider restricting EXECUTE to authenticated only.
+- `place_restaurant_order(p_restaurant_id,...)` is executable by anon and authenticated and SECURITY DEFINER. Its implementation validates item ownership, availability, stock, table ownership and quantities, computes prices server-side, and creates orders. However, it currently checks only that the restaurant exists; it does not verify a business approval state. Once approval_status is added, this RPC must reject unapproved/suspended businesses before accepting orders.
+- Supabase also reports leaked-password protection disabled. Enable it in Auth password security settings before public launch.
+
+The advisor warnings are real configuration findings, but do not blindly revoke the guest-order RPC: anonymous guest ordering may be intentional. First ensure it enforces approved-business status, input limits, rate limiting/abuse controls, and safe response fields. No permissions were changed during this audit.
+
 ## RLS and grants checklist
 - Enable RLS on every new public table.
 - Grant only the minimum table privileges required by the Data API.

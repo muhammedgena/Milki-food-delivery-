@@ -772,7 +772,7 @@ export default function App() {
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('menu')?.scrollIntoView({behavior:'smooth'})}>☰ Menu</button>
           <button type="button" className="milki-anchor" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>👤 Herrega</button>
           <button type="button" className="milki-anchor" onClick={() => document.getElementById('order-tracking')?.scrollIntoView({behavior:'smooth'})}>📋 Ajaja Koo Hordofi</button>
-          <button type="button" className="milki-anchor milki-login" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>🔐 Seeni</button>
+          <button type="button" className="milki-anchor milki-login" onClick={() => { setShowAccount(true); setTimeout(() => document.getElementById('customer-account')?.scrollIntoView({behavior:'smooth'}), 50) }}>{user ? '↪ Logout' : '🔐 Login'}</button>
         </nav>
         <div className="milki-header-tools">
           <button className="cart-button milki-vendor-link" onClick={() => setShowVendor(!showVendor)}>🏪 Dashboard Daldalaa</button>
@@ -785,7 +785,7 @@ export default function App() {
             </select>
           </label>
           {user?.app_metadata?.role === 'admin' && (
-            <button className="cart-button" onClick={() => setShowAdmin(v => !v)}>🔐 Admin</button>
+            <button type="button" className="cart-button" onClick={() => { setShowAdmin(v => !v); setTimeout(() => document.querySelector('.owner-dashboard-panel')?.scrollIntoView({behavior:'smooth'}), 50) }}>👑 Owner Dashboard</button>
           )}
         </div>
       </header>
@@ -800,8 +800,8 @@ export default function App() {
       )}
 
       {showAdmin && user?.app_metadata?.role === 'admin' && (
-        <section className="vendor-panel">
-          <h2>🔐 Dashboard Admin MILKI</h2>
+        <section className="vendor-panel owner-dashboard-panel">
+          <h2>👑 Owner Dashboard — MILKI FOOD HUB</h2>
           <h3>Galmee daldaltootaa ({adminVendors.length})</h3>
           <button type="button" onClick={loadAdminVendors}>
             Haaromsi

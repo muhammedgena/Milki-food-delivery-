@@ -83,3 +83,17 @@ The advisor warnings are real configuration findings, but do not blindly revoke 
 - No SQL was executed.
 - No active database tables, policies, functions, or data were changed.
 - No Vercel production deployment was made.
+
+
+## Additional RPC contract verification (read-only, 2026-12-08)
+
+The live definitions were inspected directly from pg_proc:
+
+- register_restaurant has both a legacy four-argument overload and a five-argument overload with p_business_type. The five-argument version validates authenticated user, verified email, business name, slug, and the seven allowed business types, then inserts into restaurant_settings. It currently does not set or return an approval status, and it has no city argument. The current registration UI requires city, so city must either become a canonical persisted field or be removed/represented by a reviewed address convention; do not silently discard it.
+- get_my_restaurants() returns id, restaurant_name, slug, phone, address, currency, default_language, and business_type. It does not currently return approval_status, city, or created_at. The owner dashboard must not assume these values exist until the RPC contract is intentionally extended.
+- There is no verified admin list/update RPC in the current inspected function set. A React check of app_metadata.role is not sufficient authorization for a direct table update; implement server-side admin RPCs and grant EXECUTE only to authenticated users, with an internal JWT app_metadata role check.
+- The public five-argument place_restaurant_order wrapper delegates to private.place_restaurant_order. Its current contract is restaurant/table ordering, not delivery ordering. Do not use it for cart delivery checkout.
+
+These findings reinforce that the next safe code change is not a direct one-file registration patch. The approval state, owner RPC return contract, city/address semantics, admin RPCs, and delivery order model must be designed together before app integration.
+
+No SQL was executed and no database objects were changed during this verification.

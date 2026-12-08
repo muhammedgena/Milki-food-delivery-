@@ -120,3 +120,14 @@ A draft migration was added at supabase/migrations/DRAFT_business_registration_a
 The migration is a REVIEW DRAFT only. It has not been applied. Before running it, verify the admin claim provisioning process, dependent objects on get_my_restaurants(), function overload resolution, owner isolation, and all seven business types in a disposable Preview database. Public discovery must use a separate narrow view/RPC filtered to approved businesses; do not grant broad SELECT on restaurant_settings.
 
 Latest draft commit: d38666d63dcc9d75e1f921a0c65920b23c10ab1e.
+
+
+## Admin claim preflight (verified 2026-12-08)
+
+The live Auth metadata count was checked without returning user identifiers or emails: the project currently has 1 Auth user and 0 users with raw_app_meta_data.role='admin'. Therefore the proposed admin_list_businesses/admin_set_business_status RPCs would deny every current user. The migration draft was hardened with a preflight guard that aborts before schema changes unless at least one server-managed Admin claim exists.
+
+The intended Admin identity must be explicitly confirmed by the project owner, then assigned through a trusted Supabase Auth Admin API/dashboard process (app_metadata, not user_metadata). Do not infer the Admin from the only current user and do not set this claim from the client. After claim assignment, refresh the session/JWT and verify both positive Admin access and negative non-Admin denial before rollout.
+
+The current App.jsx still reads/writes the legacy vendors table in owner loading, registration, Admin listing/status updates, and public menu loading. Thus the draft SQL is not ready for application integration by itself. No app source or live database object was changed in this pass.
+
+Latest migration draft commit: 6d41ddc55750ef42b7648899f49e9dfe8bc4a7a8.

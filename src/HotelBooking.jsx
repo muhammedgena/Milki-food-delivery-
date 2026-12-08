@@ -32,7 +32,7 @@ export default function HotelBooking({ language = 'om' }) {
       const { data: hotels, error: hotelError } = await supabase
         .from('vendors')
         .select('id,business_name,city,address')
-        .eq('vendor_type', 'Hotel')
+        .in('vendor_type', ['Hotel', 'Penisiyon'])
         .eq('status', 'approved')
 
       if (hotelError) throw hotelError
@@ -63,7 +63,7 @@ export default function HotelBooking({ language = 'om' }) {
     } catch (err) {
       if (!isActive()) return
       console.error('Hotel room loading failed:', err)
-      setError('Kutaa hotelii fe’uun hin milkoofne. Maaloo irra deebi’i.')
+      setError('Kutaa Hotelii / Penisiyonii fe’uun hin milkoofne. Maaloo irra deebi’i.')
       setRooms([])
     } finally {
       if (isActive()) setLoading(false)
@@ -168,9 +168,9 @@ export default function HotelBooking({ language = 'om' }) {
     <Translate language={language}>
     <section className="hotel-booking">
       <div className="hotel-heading">
-        <span className="eyebrow">MILKI HOTEL CONNECT</span>
-        <h2>🏨 Kutaa Hotelii Qabadhu</h2>
-        <p>Hotel filadhu; guyyaa turtii kee galchi; booking kee ergi.</p>
+        <span className="eyebrow">MILKI HOTEL & PENISIYON CONNECT</span>
+        <h2>🏨 Kutaa Hotelii / Penisiyonii Qabadhu</h2>
+        <p>Hotel ykn Penisiyon filadhu; guyyaa turtii kee galchi; booking kee ergi.</p>
       </div>
 
       {error && <p className="hotel-error">{error}</p>}
@@ -186,13 +186,13 @@ export default function HotelBooking({ language = 'om' }) {
           <p>Akkaataa kaffaltii: <strong>{result.payment_policy === 'deposit' ? 'Kaffaltii dursaa' : 'Kaffaltii guutuu'}</strong></p>
           <p>Amma kaffalamu: <strong>{Number(result.amount_due_now).toLocaleString()} ETB</strong></p>
           <p>Haala kaffaltii: Kaffaltiin hanga mirkanaa’utti hin kaffalamne.</p>
-          <p className="hotel-warning">Lakkoofsa booking kana kuufadhu. Kaffaltii Telebirr/Bank amma hin raawwatamin; hoteliin mirkaneessa siif kenna.</p>
+          <p className="hotel-warning">Lakkoofsa booking kana kuufadhu. Kaffaltii Telebirr/Bank amma hin raawwatamin; Hotel ykn Penisiyooniin mirkaneessa siif kenna.</p>
         </div>
       )}
 
-      {loading ? <p>Hotelii fi kutaa jiru barbaadaa jira...</p> :
+      {loading ? <p>Hotelii fi Penisiyonii, akkasumas kutaa isaanii barbaadaa jira...</p> :
         rooms.length === 0 ? (
-          <p className="empty-menu">Ammaaf kutaan hotelii raggaasifame hin jiru.</p>
+          <p className="empty-menu">Ammaaf kutaan Hotel ykn Penisiyon raggaasifame hin jiru.</p>
         ) : (
           <div className="hotel-grid">
             {rooms.map(room => (

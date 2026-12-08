@@ -74,3 +74,31 @@ Do not create compatibility tables or alter active tables until the final data m
 - Other
 
 No database schema was changed by this audit.
+
+
+## Source-level implementation map (verified 2026-12-08)
+
+The following call sites were rechecked before changing application code:
+
+| Area | Current source behavior | Required canonical behavior |
+|---|---|---|
+| Owner business loading (src/App.jsx, loadMyVendors) | Selects vendors by owner_id | Call get_my_restaurants(); map returned restaurant fields into a UI-only business shape |
+| Registration (registerVendor) | Inserts directly into vendors | Call register_restaurant with the selected supported business type; server must create pending status |
+| Admin list/update (loadAdminVendors, updateVendorStatus) | Reads and updates vendors.status from browser | Use admin-only RPCs with server-side JWT app_metadata.role authorization; never rely on a client-side role check alone |
+| Public menu load (loadMenuItems) | Selects name/category/description/vendor_id/available and joins vendors | Query canonical multilingual menu fields and approved parent business; normalize fields only in the UI |
+| Owner menu CRUD (addItem, deleteItem) | Inserts/deletes by vendor_id and legacy field names | Use restaurant_id, translated name/description columns, menu_categories, and is_available; enforce owner RLS |
+| Owner delivery orders | Reads and updates orders with vendor_id | Requires a separate delivery-order schema/RPC; do not map delivery orders onto dine-in restaurant_orders |
+| Guest order tracking/creation | Calls track_guest_order and place_guest_order | Implement delivery-specific secure RPCs with hashed tracking tokens, server-side pricing/stock validation and approved-business checks |
+| Hotel public listing (HotelBooking.jsx) | Joins vendors and reads legacy room fields | Query approved Hotel records and hotel_rooms.restaurant_id/nightly_rate/is_active; booking creation/tracking must use canonical booking RPCs |
+| Hotel owner rooms (HotelRoomManagement.jsx) | Uses vendor_id/nightly_price/image_url/available | Use restaurant_id/nightly_rate/is_active; optional image storage/column requires separate approved design |
+| Hotel owner bookings (HotelBookingManagement.jsx) | Reads/updates room_bookings and legacy payment fields | Use hotel_bookings fields and a narrowly scoped owner booking RPC; do not display unpersisted payment totals |
+
+### Safe implementation boundary
+
+- Do not patch only the registration form: the owner selector, admin panel, menu, delivery orders, public hotel listing, room management, and booking management all depend on the legacy identity or field contract.
+- Do not create a vendors compatibility table/view just to satisfy old queries; that would preserve two competing business identities and risks weakening access controls.
+- Before app refactoring, define one normalized UI business object and a single data-access module that translates canonical database rows to UI fields. Keep database field names and authorization rules explicit inside that module.
+- Admin listing/status mutation must be backed by server-side authorization, not just user.app_metadata checks in React.
+- Delivery orders remain blocked until the additive delivery schema and transactional RPC are reviewed and applied in a separate, explicitly scoped database migration.
+- Hotel room image upload must not write image_url until the active table/storage design is settled.
+- No application source was changed in this inspection pass. No SQL was executed and no deployment was made.
